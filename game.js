@@ -18,8 +18,39 @@ function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementByElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
 const cross=document.getElementById('crosshair');
-function pointer(e){const r=canvas.getBoundingClientRect(),p=e.touches?e.touches[0]:e;player.tx=Math.max(35,Math.min(W-35,p.clientX-r.left));player.ty=Math.max(H*.28,Math.min(groundY,p.clientY-r.top));cross.style.left=p.clientX+'px';cross.style.top=p.clientY+'px';cross.style.display='block'}
-canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',e=>{pointer(e);canvas.setPointerCapture?.(e.pointerId)});
+const joystick={active:false,pointerId:null,originX:0,originY:0,x:0,y:0};
+function moveFromJoystick(){
+ if(!joystick.active)return;
+ const deadZone=8,maxDistance=54;
+ const dx=joystick.x,dy=joystick.y,distance=Math.hypot(dx,dy);
+ if(distance<deadZone)return;
+ const speed=Math.min(1,distance/maxDistance);
+ const nx=dx/distance,ny=dy/distance;
+ player.tx=Math.max(35,Math.min(W-35,player.tx+nx*280*speed*(1/60)*upgrades.speed));
+ player.ty=Math.max(H*.28,Math.min(groundY,player.ty+ny*280*speed*(1/60)*upgrades.speed));
+}
+function updateJoystick(e){
+ if(!joystick.active||e.pointerId!==joystick.pointerId)return;
+ const r=canvas.getBoundingClientRect();
+ joystick.x=e.clientX-r.left-joystick.originX;
+ joystick.y=e.clientY-r.top-joystick.originY;
+ const distance=Math.hypot(joystick.x,joystick.y),maxDistance=54;
+ if(distance>maxDistance){joystick.x*=maxDistance/distance;joystick.y*=maxDistance/distance}
+ cross.style.setProperty('--knob-x',joystick.x+'px');
+ cross.style.setProperty('--knob-y',joystick.y+'px');
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(!running||paused)return;
+ e.preventEvent?.();
+ const r=canvas.getBoundingClientRect();
+ joystick.active=true;joystick.pointerId=e.pointerId;
+ joystick.originX=e.clientX-r.left;joystick.originY=e.clientY-r.top;joystick.x=0;joystick.y=0;
+ cross.style.left=joystick.originX+'px';cross.style.top=joystick.originY+'px';cross.style.setProperty('--knob-x','0px');cross.style.setProperty('--knob-y','0px');cross.style.display='block';
+ canvas.setPointerCapture?.(e.pointerId);
+});
+canvas.addEventListener('pointermove',updateJoystick);
+canvas.addEventListener('pointerup',e=>{if(e.pointerId===joystick.pointerId){joystick.active=false;joystick.pointerId=null;joystick.x=0;joystick.y=0;cross.style.display='none'}});
+canvas.addEventListener('pointercancel',e=>{if(e.pointerId===joystick.pointerId){joystick.active=false;joystick.pointerId=null;cross.style.display='none'}});
 addEventListener('keydown',e=>{const k=220;if(e.code==='ArrowLeft'||e.code==='KeyA')player.tx-=k;if(e.code==='ArrowRight'||e.code==='KeyD')player.tx+=k;if(e.code==='ArrowUp'||e.code==='KeyW')player.ty-=k;if(e.code==='ArrowDown'||e.code==='KeyS')player.ty+=k});
 function burst(x,y,n,c){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random-.5)*180,vy:(Math.random-.5)*180,a:1,c,s:2+Math.random*4})}
 function spawnEnemy(){
@@ -39,7 +70,7 @@ function showLevelUp(){paused=true;level++;document.getElementById('level').text
 function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);document.getElementById('levelup').classList.add('hidden');paused=false}
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
-function update(dt){if(paused)return;dt=Math.min(dt,.033);wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){
+function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){
   const count=wave>=5&&Math.random()<.25?3:wave>=3&&Math.random()<.35?2:1;
   for(let i=0;i<count;i++)spawnEnemy();
   spawnTimer=Math.max(.12,.58-wave*.018-Math.random()*.18);
