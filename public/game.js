@@ -1,6 +1,6 @@
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W,H,groundY,last=0,running=false,paused=false,score=0,wave=1,health=100,xp=0,xpNeed=100,level=1;
-let spawnTimer=0,shotTimer=0,reloadTimer=0,ammo=4,screenShake=0;let enemies=[],bullets=[],particles=[];
+let spawnTimer=0,shotTimer=0,reloadTimer=0,ammo=4,screenShake=0;let enemies=[],bullets=[],particles=[],damageTexts=[];
 const player={x:0,y:0,r:20,tx:0,ty:0};
 const upgrades={damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8};
 const catalog=[
@@ -18,6 +18,20 @@ function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed
   for(let i=0;i<1;i++)spawnEnemy();
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
+let saved={zoom:1,damageNumbers:false};
+try{saved=JSON.parse(localStorage.getItem('nightwatchSettings')||'{"zoom":1,"damageNumbers":false}')||saved}catch(e){saved={zoom:1,damageNumbers:false}}
+let gameZoom=Math.max(.8,Math.min(1.2,Number(saved.zoom)||1)),showDamageNumbers=!!saved.damageNumbers;
+const settings=document.getElementById('settings'),zoomValue=document.getElementById('zoomValue');
+function saveSettings(){localStorage.setItem('nightwatchSettings',JSON.stringify({zoom:gameZoom,damageNumbers:showDamageNumbers}))}
+function applyZoom(){document.getElementById('app').style.setProperty('--game-zoom',gameZoom);canvas.style.transform=`scale(${gameZoom})`;canvas.style.transformOrigin='center';zoomValue.textContent=Math.round(gameZoom*100)+'%';resize()}
+function updateDamageToggle(){document.getElementById('damageYes').classList.toggle('active',showDamageNumbers);document.getElementById('damageNo').classList.toggle('active',!showDamageNumbers)}
+document.getElementById('settingsBtn').onclick=()=>settings.classList.remove('hidden');
+document.getElementById('settingsClose').onclick=()=>settings.classList.add('hidden');
+document.getElementById('zoomOut').onclick=()=>{gameZoom=Math.max(.8,Math.round((gameZoom-.1)*10)/10);applyZoom();saveSettings()};
+document.getElementById('zoomIn').onclick=()=>{gameZoom=Math.min(1.2,Math.round((gameZoom+.1)*10)/10);applyZoom();saveSettings()};
+document.getElementById('damageYes').onclick=()=>{showDamageNumbers=true;updateDamageToggle();saveSettings()};
+document.getElementById('damageNo').onclick=()=>{showDamageNumbers=false;updateDamageToggle();saveSettings()};
+applyZoom();updateDamageToggle();
 const cross=document.getElementById('crosshair');
 const joystick={active:false,pointerId:null,originX:0,originY:0,x:0,y:0};
 function moveFromJoystick(){

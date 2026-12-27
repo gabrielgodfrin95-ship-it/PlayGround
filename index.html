@@ -20,6 +20,7 @@
       <div class="menu">
         <h1>NIGHT<em>WATCH</em></h1>
         <button id="startBtn">JOUER <b>→</b></button>
+        <button id="settingsBtn" class="settings-btn" type="button">PARAMÈTRES <b>⚙</b></button>
         <aside class="dictionary" aria-label="Dictionnaire des améliorations">
           <h2>AMÉLIORATIONS</h2>
           <div class="dictionary-grid">
@@ -32,6 +33,13 @@
             <article><i>↻</i><div><strong>Chargeur rapide</strong><span>-18% temps de recharge</span></div></article>
           </div>
         </aside>
+      </div>
+    </section>
+    <section id="settings" class="overlay hidden" aria-label="Paramètres">
+      <div class="settings-panel">
+        <div class="settings-head"><h2>PARAMÈTRES</h2><button id="settingsClose" class="settings-close" type="button" aria-label="Fermer">×</button></div>
+        <div class="setting-row"><div><span>ZOOM DU JEU</span><small id="zoomValue">100%</small></div><div class="stepper"><button id="zoomOut" type="button" aria-label="Réduire le zoom">−</button><button id="zoomIn" type="button" aria-label="Augmenter le zoom">+</button></div></div>
+        <div class="setting-row"><div><span>AFFICHAGE DES DÉGÂTS</span><small>Chiffres lors des impacts</small></div><div class="toggle" role="group" aria-label="Affichage des dégâts"><button id="damageNo" type="button">NON</button><button id="damageYes" type="button">OUI</button></div></div>
       </div>
     </section>
     <section id="levelup" class="levelup hidden">
