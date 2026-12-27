@@ -1,179 +1,38 @@
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const startScreen = document.getElementById('startScreen');
-const gameOver = document.getElementById('gameOver');
-const distanceEl = document.getElementById('distance');
-const coinsEl = document.getElementById('coins');
-
-let W = 0, H = 0, ground = 0, scale = 1;
-let running = false, last = 0, distance = 0, coins = 0, speed = 420;
-let obstacles = [], crystals = [], particles = [];
-let keys = {}, spawnTimer = 0, crystalTimer = 0;
-
-const player = { x:0, y:0, w:44, h:72, vy:0, grounded:true, slide:false, inv:0 };
-
-function resize(){
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const r = canvas.getBoundingClientRect();
-  W=r.width; H=r.height;
-  canvas.width=W*dpr; canvas.height=H*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  scale=Math.max(.75, Math.min(1.25, H/720));
-  ground=H*.78;
-  player.x=Math.max(55,W*.13);
-  if(!running) player.y=ground-player.h;
-}
-window.addEventListener('resize',resize);
-resize();
-
-function start(){
-  running=true; distance=0; coins=0; speed=420; obstacles=[]; crystals=[]; particles=[];
-  spawnTimer=.8; crystalTimer=.6; player.y=ground-player.h; player.vy=0; player.grounded=true; player.slide=false;
-  startScreen.classList.add('hidden'); gameOver.classList.add('hidden');
-  last=performance.now();
-}
-document.getElementById('startButton').onclick=start;
-document.getElementById('restartButton').onclick=start;
-
-function jump(){
-  if(!running) return;
-  if(player.grounded){ player.vy=-760*scale; player.grounded=false; player.slide=false; burst(player.x+20,ground,12,'#42e8ff'); }
-}
-function slide(on){
-  if(!running || !player.grounded) return;
-  player.slide=on;
-}
-window.addEventListener('keydown',e=>{
-  keys[e.code]=true;
-  if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();jump();}
-  if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();slide(true);}
-  if(e.code==='Enter' && !running) start();
-});
-window.addEventListener('keyup',e=>{ keys[e.code]=false; if(['ArrowDown','KeyS'].includes(e.code)) slide(false); });
-document.getElementById('jumpBtn').addEventListener('pointerdown',e=>{e.prevent();jump();});
-const sb=document.getElementById('slideBtn');
-sb.addEventListener('pointerdown',e=>{e.prevent();slide(true);});
-sb.addEventListener('pointerup',()=>slide(false));
-sb.addEventListener('pointerleave',()=>slide(false));
-
-function burst(x,y,n,color){
-  for(let i=0;i<n;i++) particles.push({x,y,vx:(Math.random-.5)*220,vy:(Math.random-.5)*180,life:.4+Math.random*.4,color,size:2+Math.random*4});
-}
-function spawnObstacle(){
-  const types=['barrier','drone','low'];
-  const type=types[Math.floor(Math.random()*types.length)];
-  if(type==='drone') obstacles.push({type,x:W+80,y:ground-145*scale,w:58*scale,h:42*scale,hit:false});
-  else if(type==='low') obstacles.push({type,x:W+80,y:ground-58*scale,w:90*scale,h:58*scale,hit:false});
-  else obstacles.push({type,x:W+80,y:ground-92*scale,w:44*scale,h:92*scale,hit:false});
-}
-function spawnCrystals(){
-  const y=ground-(105+Math.random()*210)*scale;
-  const n=3+Math.floor(Math.random()*3);
-  for(let i=0;i<n;i++) crystals.push({x:W+80+i*38*scale,y:y-Math.sin(i/n*Math.PI)*55*scale,w:18*scale,h:26*scale,got:false});
-}
-
-function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
-function endGame(){
-  running=false; burst(player.x+25,player.y+35,24,'#ff2f9b');
-  document.getElementById('finalDistance').textContent=Math.floor(distance)+' m';
-  setTimeout(()=>gameOver.classList.remove('hidden'),320);
-}
-
-function update(dt){
-  dt=Math.min(dt,.032);
-  speed+=dt*4.2;
-  distance+=dt*speed*.025;
-  spawnTimer-=dt; crystalTimer-=dt;
-  if(spawnTimer<=0){spawnObstacle();spawnTimer=1.05+Math.random*.85-Math.min(.35,distance/500);}
-  if(crystalTimer<=0){spawnCrystals();crystalTimer=1.8+Math.random*2;}
-
-  player.h=(player.slide&&player.grounded)?42*scale:72*scale;
-  if(player.slide&&player.grounded) player.y=ground-player.h;
-  player.vy+=2050*scale*dt;
-  player.y+=player.vy*dt;
-  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.grounded=true;} else player.grounded=false;
-
-  obstacles.forEach(o=>o.x-=speed*dt);
-  crystals.forEach(c=>{c.x-=speed*dt; c.y+=Math.sin(performance.now()/220+c.x*.01)*.25;});
-  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt;});
-  obstacles=obstacles.filter(o=>o.x>-150);
-  crystals=crystals.filter(c=>c.x>-100&&!c.got);
-  particles=particles.filter(p=>p.life>0);
-
-  const px={x:player.x+8,y:player.y+(player.slide?8:5),w:player.w-16,h:player.h-(player.slide?12:10)};
-  for(const o of obstacles){
-    if(!o.hit&&rects(px,{x:o.x+5,y:o.y+4,w:o.w-10,h:o.h-8})) endGame();
-  }
-  for(const c of crystals){
-    if(!c.got&&rects(px,c)){c.got=true;coins++;burst(c.x,c.y,10,'#ffd54a');}
-  }
-  distanceEl.textContent=String(Math.floor(distance)).padStart(4,'0')+' m';
-  coinsEl.textContent=coins;
-}
-
-function drawBackground(){
-  const grad=ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'#11112a');grad.addColorStop(.68,'#19112d');grad.addColorStop(1,'#080817');
-  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-
-  ctx.fillStyle='rgba(255,74,170,.055)';
-  for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(W*.78-i*W*.16,H*.28,150*scale+i*18,0,Math.PI*2);ctx.fill();}
-  ctx.strokeStyle='rgba(82,91,150,.18)';ctx.lineWidth=1;
-  const horizon=ground-120*scale;
-  for(let i=-1;i<12;i++){ctx.beginPath();ctx.moveTo(W*.5+i*180,H*.42);ctx.lineTo(W*.5+(i-6)*300,ground);ctx.stroke();}
-  ctx.fillStyle='rgba(7,7,24,.86)';
-  for(let i=0;i<18;i++){const x=((i*137-distance*2.5)% (W+180))-90;const bh=35+(i*53%120)*scale;ctx.fillRect(x,horizon-bh,55+(i%3)*18,bh);}
-  ctx.fillStyle='#090919';ctx.fillRect(0,ground,W,H-ground);
-  ctx.fillStyle='#ff2f9b';ctx.fillRect(0,ground,W,3);
-  ctx.fillStyle='rgba(66,232,255,.35)';ctx.fillRect(0,ground+3,W,1);
-  ctx.strokeStyle='rgba(66,232,255,.13)';
-  for(let x=-(distance*speed*.02)%70;x<W;x+=70){ctx.beginPath();ctx.moveTo(x,ground+10);ctx.lineTo(x+35,H);ctx.stroke();}
-}
-
-function drawPlayer(){
-  const x=player.x,y=player.y;
-  ctx.save();ctx.translate(x,y);
-  ctx.shadowBlur=18;ctx.shadowColor='#42e8ff';
-  ctx.fillStyle='#42e8ff';ctx.fillRect(10,0,24,player.h*.58);
-  ctx.shadowBlur=0;
-  ctx.fillStyle='#f1f5ff';ctx.fillRect(13,8,18,16);
-  ctx.fillStyle='#14152d';ctx.fillRect(18,12,13,5);
-  ctx.fillStyle='#242746';ctx.beginPath();ctx.moveTo(8,player.h*.48);ctx.lineTo(34,player.h*.48);ctx.lineTo(29,player.h*.72);ctx.lineTo(12,player.h*.72);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#ff2f9b';ctx.fillRect(8,player.h*.43,26,5);
-  ctx.fillStyle='#bfc8ef';ctx.fillRect(12,player.h*.69,8,player.h*.31);
-  ctx.fillRect(27,player.h*.69,8,player.h*.31);
-  ctx.fillStyle='#42e8ff';ctx.fillRect(0,player.h*.52,12,5);
-  ctx.restore();
-}
-
-function drawObstacle(o){
-  ctx.save();ctx.translate(o.x,o.y);
-  ctx.shadowBlur=14;ctx.shadowColor=o.type==='drone'?'#ff2f9b':'#42e8ff';
-  ctx.fillStyle='#ff2f9b';
-  if(o.type==='drone'){
-    ctx.fillRect(4,12,o.w-8,22);ctx.fillStyle='#ffd1e9';ctx.fillRect(18,17,o.w-36,8);
-    ctx.fillStyle='#42e8ff';ctx.fillRect(-10,7,12,4);ctx.fillRect(o.w-2,7,12,4);
-  }else{
-    ctx.fillRect(0,0,o.w,o.h);ctx.fillStyle='#12142d';ctx.fillRect(7,7,o.w-14,o.h-14);
-    ctx.fillStyle='#42e8ff';ctx.fillRect(0,0,o.w,5);ctx.fillRect(o.w-5,0,5,o.h);
-  }
-  ctx.restore();
-}
-function drawCrystal(c){
-  ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(performance.now()/900+c.x*.02);
-  ctx.shadowBlur=18;ctx.shadowColor='#ffd54a';ctx.fillStyle='#ffd54a';
-  ctx.beginPath();ctx.moveTo(0,-c.h/2);ctx.lineTo(c.w/2,0);ctx.lineTo(0,c.h/2);ctx.lineTo(-c.w/2,0);ctx.closePath();ctx.fill();
-  ctx.restore();
-}
-
-function draw(){
-  drawBackground();
-  obstacles.forEach(drawObstacle); crystals.forEach(drawCrystal);
-  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);});ctx.globalAlpha=1;
-  drawPlayer();
-}
-function loop(t){
-  if(running) update((t-last)/1000||0);
-  last=t;draw();requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,groundY,last=0,running=false,paused=false,score=0,wave=1,health=100,xp=0,xpNeed=100,level=1;
+let spawnTimer=0,shotTimer=0,screenShake=0;let enemies=[],bullets=[],particles=[];
+const player={x:0,y:0,r:20,tx:0,ty:0};
+const upgrades={damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0};
+const catalog=[
+ {id:'damage',icon:'◆',tag:'PUISSANCE',name:'Munition lourde',desc:'Augmente les dégâts des projectiles.',gain:'NIV. {n}'},
+ {id:'fireRate',icon:'»',tag:'CADENCE',name:'Tir accéléré',desc:'Réduit le délai entre chaque tir.',gain:'NIV. {n}'},
+ {id:'multishot',icon:'≋',tag:'MULTI-TIR',name:'Tir en éventail',desc:'Ajoute un projectile à chaque salve.',gain:'NIV. {n}'},
+ {id:'speed',icon:'➜',tag:'AGILITÉ',name:'Propulseurs',desc:'Augmente la vitesse de déplacement.',gain:'NIV. {n}'},
+ {id:'pierce',icon:'╱',tag:'PERCEMENT',name:'Charge perforante',desc:'Les tirs traversent une cible supplémentaire.',gain:'NIV. {n}'},
+ {id:'heal',icon:'+',tag:'SYSTÈME',name:'Réparation',desc:'Restaure immédiatement 40 points de santé.',gain:'NIV. {n}'}
+];
+function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
+const levels={};catalog.forEach(u=>levels[u.id]=0);
+function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=.8;shotTimer=.15;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0});catalog.forEach(u=>levels[u.id]=0);player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementByElementById('levelup').classList.add('hidden');last=performance.now()}
+document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
+const cross=document.getElementById('crosshair');
+function pointer(e){const r=canvas.getBoundingClientRect(),p=e.touches?e.touches[0]:e;player.tx=Math.max(35,Math.min(W-35,p.clientX-r.left));player.ty=Math.max(H*.28,Math.min(groundY,p.clientY-r.top));cross.style.left=p.clientX+'px';cross.style.top=p.clientY+'px';cross.style.display='block'}
+canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',e=>{pointer(e);canvas.setPointerCapture?.(e.pointerId)});
+addEventListener('keydown',e=>{const k=220;if(e.code==='ArrowLeft'||e.code==='KeyA')player.tx-=k;if(e.code==='ArrowRight'||e.code==='KeyD')player.tx+=k;if(e.code==='ArrowUp'||e.code==='KeyW')player.ty-=k;if(e.code==='ArrowDown'||e.code==='KeyS')player.ty+=k});
+function burst(x,y,n,c){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random-.5)*180,vy:(Math.random-.5)*180,a:1,c,s:2+Math.random*4})}
+function spawnEnemy(){const side=Math.random()<.5?-1:1,edge=side<0?-35:W+35,roll=Math.random();const type=roll>.82?'heavy':roll>.55?'fast':'normal';const stats={normal:[22,72,18],fast:[14,115,12],heavy:[34,48,30]}[type];enemies.push({type,x:edge,y:H*(.34+Math.random*.38),r:stats[2]*.75,hp:stats[1]*(1+level*.06),maxHp:stats[1]*(1+level*.06),speed:stats[0]*(1+level*.025),hit:0})}
+function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random-.5).slice(0,3);for(const u of pool){const card=document.createElement('button');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><p>${u.desc}</p><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong>`;card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
+function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);document.getElementById('levelup').classList.add('hidden');paused=false}
+function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
+function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
+function update(dt){if(paused)return;dt=Math.min(dt,.033);wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnTimer=Math.max(.28,1.05-wave*.035-Math.random*.35)}
+ shotTimer-=dt;if(shotTimer<=0){const angle=Math.atan2(player.ty-player.y,player.tx-player.x);for(let i=0;i<upgrades.multishot;i++){const spread=(i-(upgrades.multishot-1)/2)*.12,a=angle+spread;bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce})}shotTimer=upgrades.fireRate}
+ player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*9*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*9*upgrades.speed);
+ for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
+ for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r){e.hp-=22*upgrades.damage;b.life-=b.pierce>=0?.01:1;e.hit=.12;e.pierceHits=(e.pierceHits||0)+1;if(e.pierceHits>b.pierce)b.life=0;burst(b.x,b.y,5,'#61d7d4');if(e.hp<=0){score+=e.type==='heavy'?180:e.type==='fast'?120:100;addXp(e.type==='heavy'?35:e.type==='fast'?28:24);burst(e.x,e.y,14,'#ff4c67')}}}}
+ bullets=bullets.filter(b=>b.life>0&&b.x>-30&&b.x<W+30&&b.y>-30&&b.y<H+30);enemies=enemies.filter(e=>e.hp>0&&e.x>-80&&e.x<W+80&&e.y>-80&&e.y<H+80);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.a-=dt*1.8});particles=particles.filter(p=>p.a>0);screenShake=Math.max(0,screenShake-dt*30);
+ document.getElementById('healthText').textContent=Math.max(0,Math.ceil(health));document.getElementById('healthBar').style.width=Math.max(0,health)+'%';document.getElementById('xpBar').style.width=Math.min(100,xp/xpNeed*100)+'%';document.getElementById('score').textContent=String(Math.floor(score)).padStart(6,'0');document.getElementById('wave').textContent=String(wave).padStart(2,'0');if(health<=0)endGame()}
+function line(x1,y1,x2,y2,c){ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function draw(){ctx.save();if(screenShake)ctx.translate((Math.random-.5)*screenShake,(Math.random-.5)*screenShake);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101926');g.addColorStop(.7,'#111722');g.addColorStop(1,'#080c13');ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);for(let x=0;x<W;x+=64)line(x,0,x,H,'rgba(97,215,212,.06)');for(let y=0;y<H;y+=64)line(0,y,W,y,'rgba(97,215,212,.06)');ctx.fillStyle='#090d14';ctx.fillRect(0,groundY+20,W,H-groundY);ctx.strokeStyle='rgba(97,215,212,.22)';ctx.beginPath();ctx.moveTo(0,groundY+20);ctx.lineTo(W,groundY+20);ctx.stroke();ctx.fillStyle='rgba(97,215,212,.12)';ctx.fillRect(W*.5-44,groundY-18,88,52);ctx.strokeStyle='#61d7d4';ctx.strokeRect(W*.5-44,groundY-18,88,52);
+ for(const b of bullets){ctx.shadowBlur=12;ctx.shadowColor='#61d7d4';ctx.fillStyle='#bafffa';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}for(const e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.shadowBlur=e.hit?18:8;ctx.shadowColor=e.hit?'#fff':'#ff4c67';ctx.fillStyle=e.hit?'#fff':(e.type==='heavy'?'#863947':e.type==='fast'?'#d65e6d':'#b94357');ctx.beginPath();ctx.moveTo(-e.r,e.r*.5);ctx.lineTo(-e.r*.5,-e.r);ctx.lineTo(e.r*.5,-e.r);ctx.lineTo(e.r,e.r*.5);ctx.lineTo(0,e.r);ctx.closePath();ctx.fill();ctx.fillStyle='#111722';ctx.fillRect(-e.r*.45,-4,e.r*.9,8);ctx.restore();ctx.fillStyle='#35151d';ctx.fillRect(e.x-e.r,e.y-e.r-12,e.r*2,3);ctx.fillStyle='#ff4c67';ctx.fillRect(e.x-e.r,e.y-e.r-12,e.r*2*(e.hp/e.maxHp),3)}for(const p of particles){ctx.globalAlpha=p.a;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s)}ctx.globalAlpha=1;ctx.save();ctx.translate(player.x,player.y);ctx.rotate(Math.atan2(player.ty-player.y,player.tx-player.x));ctx.shadowBlur=15;ctx.shadowColor='#61d7d4';ctx.fillStyle='#b8f5f1';ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-14);ctx.lineTo(-18,-7);ctx.lineTo(-12,0);ctx.lineTo(-18,7);ctx.lineTo(-12,14);ctx.closePath();ctx.fill();ctx.restore();ctx.restore()}
+function loop(t){if(running)update((t-last)/1000||0);last=t;draw();requestAnimationFrame(loop)}resize();requestAnimationFrame(loop);

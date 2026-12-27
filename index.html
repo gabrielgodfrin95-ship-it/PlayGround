@@ -1,46 +1,43 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Neon Run</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>NIGHTWATCH</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
-    <canvas id="game" aria-label="Jeu Neon Run"></canvas>
-
-    <div class="hud">
-      <div class="brand"><span class="brand-mark"></span>NEON <b>RUN</b></div>
-      <div class="stats">
-        <div><span>DISTANCE</span><strong id="distance">0000 m</strong></div>
-        <div><span>OR</span><strong id="coins">0</strong></div>
-      </div>
+  <main id="app">
+    <canvas id="game" aria-label="NIGHTWATCH"></canvas>
+    <header class="hud">
+      <div class="logo">NIGHT<span>WATCH</span></div>
+      <div class="wave">VAGUE <strong id="wave">01</strong></div>
+    </header>
+    <div id="status" class="status">
+      <div class="health"><span>SANTÉ</span><b id="healthText">100</b><i><em id="healthBar"></em></i></div>
+      <div class="xp"><span>EXP</span><i><em id="xpBar"></em></i></div>
+      <div class="score"><span>SCORE</span><b id="score">000000</b></div>
     </div>
-
-    <section id="startScreen" class="overlay">
-      <div class="panel">
-        <div class="kicker">MISSION 01</div>
-        <h1>NEON <em>RUN</em></h1>
-        <p>Traverse la zone interdite.<br>Évite les drones et prends les cristaux.</p>
-        <button id="startButton" class="primary">COMMENCER <span>→</span></button>
-        <div class="controls"><kbd>ESPACE</kbd> / <kbd>↑</kbd> SAUTER &nbsp;&nbsp; <kbd>↓</kbd> GLISSER</div>
+    <section id="start" class="overlay">
+      <div class="title-card">
+        <div class="eyebrow">SECTOR 7 // NIGHTWATCH</div>
+        <h1>DEFENDS<br><em>THE LINE</em></h1>
+        <p>Les forces hostiles approchent des deux côtés.<br>Tiens ta position. Ne les laisse pas entrer.</p>
+        <button id="startBtn">ENGAGER <b>→</b></button>
+        <div class="hint">Glisse pour viser et déplacer</div>
       </div>
     </section>
-
-    <section id="gameOver" class="overlay hidden">
-      <div class="panel">
-        <div class="kicker danger">MISSION ÉCHOUÉE</div>
-        <h2>COURSE<br><em>TERMINÉE</em></h2>
-        <div class="result"><span>Distance</span><strong id="finalDistance">0 m</strong></div>
-        <button id="restartButton" class="primary">RECOMMENCER <span>↻</span></button>
+    <section id="levelup" class="levelup hidden">
+      <div class="levelup-head"><span>NIVEAU <b id="level">2</b></span><h2>CHOISIS UNE<br><em>AMÉLIORATION</em></h2></div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <section id="over" class="overlay hidden">
+      <div class="title-card">
+        <div class="eyebrow danger">CONNECTION LOST</div>
+        <h2>MISSION<br><em>PERDUE</em></h2>
+        <div class="results"><div><span>SCORE</span><b id="finalScore">0</b></div><div><span>VAGUE</span><b id="finalWave">1</b></div></div>
+        <button id="againBtn">REJOUER <b>↻</b></button>
       </div>
     </section>
-
-    <div class="touch-controls">
-      <button id="slideBtn" aria-label="Glisser">↓</button>
-      <button id="jumpBtn" aria-label="Sauter">↑</button>
-    </div>
+    <div id="crosshair"></div>
   </main>
   <script src="game.js"></script>
 </body>
