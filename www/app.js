@@ -23,6 +23,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize); resize();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'playing') pause();
+  });
 
   function sound(freq = 620, duration = .09, shape = 'sine') {
     if (!soundOn) return;
@@ -128,18 +131,19 @@
   canvas.addEventListener('pointercancel', () => { swipeStart = null; });
 
   function roadGeometry() {
-    const horizon = height * .32;
-    const bottom = height * 1.09;
+    const horizon = height * .30;
+    const bottom = height * 1.08;
     const roadWidthTop = Math.min(width * .105, 118);
-    const roadWidthBottom = Math.min(width * .78, 830);
+    const roadWidthBottom = Math.min(width * .82, 880);
     const cx = width * .52;
     return { horizon, bottom, roadWidthTop, roadWidthBottom, cx };
   }
   function roadAt(t, g) {
-    const curve = Math.pow(Math.max(0, Math.min(1, t)), 1.42);
+    const depth = Math.max(0, Math.min(1, t));
+    const curve = depth * depth * (3 - 2 * depth);
     return { y: g.horizon + (g.bottom - g.horizon) * curve,
       width: g.roadWidthTop + (g.roadWidthBottom - g.roadWidthTop) * curve,
-      cx: g.cx + Math.sin(elapsed * .14) * width * .012 * curve };
+      cx: g.cx + Math.sin(elapsed * .12) * width * .018 * curve };
   }
   function poly(points, fill) {
     ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
@@ -167,12 +171,14 @@
         ctx.fillRect(x - blockW * .25, wy, 2, 3); ctx.fillRect(x + blockW * .12, wy, 2, 3);
       }
     }
-    // Track shoulder and three calm asphalt planes.
+    // Extruded shoulders and beveled asphalt planes create a compact 3D track.
     const top = roadAt(0, g), base = roadAt(1, g);
-    poly([[top.cx - top.width * .62, top.y], [top.cx + top.width * .62, top.y], [base.cx + base.width * .62, base.y], [base.cx - base.width * .62, base.y]], '#202c30');
+    poly([[top.cx - top.width * .62, top.y], [top.cx + top.width * .62, top.y], [base.cx + base.width * .62, base.y], [base.cx - base.width * .62, base.y]], '#141d20');
+    poly([[top.cx - top.width * .54, top.y], [top.cx - top.width * .5, top.y], [base.cx - base.width * .5, base.y], [base.cx - base.width * .54, base.y]], '#64706a');
+    poly([[top.cx + top.width * .5, top.y], [top.cx + top.width * .54, top.y], [base.cx + base.width * .54, base.y], [base.cx + base.width * .5, base.y]], '#101719');
     poly([[top.cx - top.width * .5, top.y], [top.cx + top.width * .5, top.y], [base.cx + base.width * .5, base.y], [base.cx - base.width * .5, base.y]], '#303b3e');
-    poly([[top.cx - top.width * .49, top.y], [top.cx, top.y], [base.cx, base.y], [base.cx - base.width * .49, base.y]], '#333f42');
-    poly([[top.cx, top.y], [top.cx + top.width * .49, top.y], [base.cx + base.width * .49, base.y], [base.cx, base.y]], '#2d393c');
+    poly([[top.cx - top.width * .49, top.y], [top.cx, top.y], [base.cx, base.y], [base.cx - base.width * .49, base.y]], '#354144');
+    poly([[top.cx, top.y], [top.cx + top.width * .49, top.y], [base.cx + base.width * .49, base.y], [base.cx, base.y]], '#293538');
     // Fine edge rails and lane dashes scroll towards the player.
     ctx.strokeStyle = '#d8ff5830'; ctx.lineWidth = 1;
     for (const side of [-.5, .5]) {
@@ -205,29 +211,41 @@
   function drawObject(item, g) {
     const t = 1 - item.z;
     if (t < 0 || t > 1.08) return;
-    const p = roadAt(Math.min(t, 1), g), x = laneX(item.lane, Math.min(t, 1), g);
-    const scale = .12 + t * 1.45, y = p.y;
+    const depth = Math.min(t, 1), p = roadAt(depth, g), x = laneX(item.lane, depth, g);
+    const scale = .12 + depth * 1.45, y = p.y;
     if (item.type === 'coin') {
       const r = 5 + scale * 8;
-      ctx.save(); ctx.translate(x, y - r * 2.3); ctx.rotate(Math.sin(elapsed * 5 + item.phase) * .18);
-      ctx.fillStyle = '#d8ff58'; ctx.shadowColor = '#d8ff58'; ctx.shadowBlur = 10 * scale;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.fillStyle = '#070b0c66'; ctx.beginPath(); ctx.ellipse(x, y - r * 1.8, r * .9, r * .25, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(x, y - r * 2.3); ctx.rotate(Math.sin(elapsed * 5 + item.phase) * .18);
+      ctx.fillStyle = '#9dbb32'; ctx.beginPath(); ctx.ellipse(2 * scale, 2 * scale, r, r * 1.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d8ff58'; ctx.shadowColor = '#d8ff58'; ctx.shadowBlur = 8 * scale;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * .78, r, 0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0; ctx.strokeStyle = '#34451a'; ctx.lineWidth = Math.max(1, scale * 1.5);
-      ctx.beginPath(); ctx.arc(0, 0, r * .52, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, r * .38, r * .62, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore(); return;
     }
-    const w = (item.type === 'barrier' ? 39 : 44) * scale, h = (item.type === 'barrier' ? 31 : 42) * scale;
-    ctx.fillStyle = '#11191b55'; ctx.beginPath(); ctx.ellipse(x, y, w * .8, Math.max(2, scale * 5), 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = item.type === 'barrier' ? '#d8ff58' : '#ff765e';
-    roundRect(ctx, x - w / 2, y - h, w, h, 3 * scale); ctx.fill();
-    ctx.fillStyle = '#11191b';
-    if (item.type === 'barrier') {
-      ctx.fillRect(x - w * .5, y - h * .52, w, Math.max(2, 3 * scale));
-      ctx.fillRect(x - w * .5, y - h * .29, w, Math.max(2, 3 * scale));
+    const barrier = item.type === 'barrier';
+    const w = (barrier ? 42 : 44) * scale, h = (barrier ? 31 : 42) * scale;
+    const d = Math.max(2, scale * (barrier ? 9 : 12)), x0 = x - w / 2, y0 = y - h;
+    const base = barrier ? '#d8ff58' : '#ff765e';
+    // Soft cast shadow grows with depth and anchors every obstacle to the road.
+    ctx.save(); ctx.globalAlpha = .14 + depth * .22; ctx.filter = `blur(${Math.max(1, scale * 4)}px)`;
+    ctx.fillStyle = '#050809'; ctx.beginPath(); ctx.ellipse(x + d, y + 2, w * .75 + d, Math.max(2, scale * 7), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // Top and side faces give the graphic obstacles real volume without changing the palette.
+    poly([[x0, y0], [x0 + d, y0 - d * .7], [x0 + w + d, y0 - d * .7], [x0 + w, y0]], barrier ? '#f0ff9a' : '#ff9a83');
+    poly([[x0 + w, y0], [x0 + w + d, y0 - d * .7], [x0 + w + d, y + d * .1], [x0 + w, y]], barrier ? '#829d32' : '#a54638');
+    ctx.fillStyle = base; roundRect(ctx, x0, y0, w, h, 3 * scale); ctx.fill();
+    ctx.fillStyle = '#101719';
+    if (barrier) {
+      ctx.fillRect(x0, y0 + h * .48, w, Math.max(2, 3 * scale));
+      ctx.fillRect(x0, y0 + h * .71, w, Math.max(2, 3 * scale));
     } else {
-      ctx.fillRect(x - w * .35, y - h * .73, w * .7, Math.max(2, 3 * scale));
-      ctx.fillRect(x - w * .35, y - h * .49, w * .7, Math.max(2, 3 * scale));
+      ctx.fillRect(x0 + w * .12, y0 + h * .27, w * .7, Math.max(2, 3 * scale));
+      ctx.fillRect(x0 + w * .12, y0 + h * .51, w * .7, Math.max(2, 3 * scale));
     }
+    ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = Math.max(1, scale);
+    ctx.beginPath(); ctx.moveTo(x0 + 2 * scale, y0 + 2 * scale); ctx.lineTo(x0 + w - 2 * scale, y0 + 2 * scale); ctx.stroke();
   }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath(); c.roundRect(x, y, w, h, Math.max(1, r));
@@ -305,13 +323,18 @@
     if (spawnIn <= 0) spawn();
     const runnerZ = .13;
     for (const item of objects) {
+      const previousZ = item.z;
       item.z -= speed * dt;
-      if (item.checked || Math.abs(item.z - runnerZ) > .052 || Math.abs(laneVisual - item.lane) > .36) continue;
+      const hitFront = item.type === 'coin' ? .095 : .082;
+      const hitBack = item.type === 'coin' ? .085 : .105;
+      const crossedPlayer = previousZ >= runnerZ - hitBack && item.z <= runnerZ + hitFront;
+      if (item.checked || !crossedPlayer || Math.abs(laneVisual - item.lane) > .43) continue;
       item.checked = true;
       if (item.type === 'coin') {
+        item.collected = true;
         coins++; ui.coins.textContent = String(coins).padStart(2, '0');
         burst(laneX(item.lane, .79, roadGeometry()), height * .73); sound(790 + (coins % 4) * 90, .07);
-      } else if (jump < (item.type === 'barrier' ? .28 : .42)) {
+      } else if (jump < (item.type === 'barrier' ? .36 : .50)) {
         endGame(); break;
       }
     }
