@@ -26,8 +26,8 @@ function moveFromJoystick(){
  if(distance<deadZone)return;
  const speed=Math.min(1,distance/maxDistance);
  const nx=dx/distance,ny=dy/distance;
- player.tx=Math.max(35,Math.min(W-35,player.tx+nx*280*speed*(1/60)*upgrades.speed));
- player.ty=Math.max(H*.28,Math.min(groundY,player.ty+ny*280*speed*(1/60)*upgrades.speed));
+ player.tx=Math.max(35,Math.min(W-35,player.tx+nx*210*speed*(1/60)*upgrades.speed));
+ player.ty=Math.max(H*.28,Math.min(groundY,player.ty+ny*210*speed*(1/60)*upgrades.speed));
 }
 function updateJoystick(e){
  if(!joystick.active||e.pointerId!==joystick.pointerId)return;
@@ -51,7 +51,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',updateJoystick);
 canvas.addEventListener('pointerup',e=>{if(e.pointerId===joystick.pointerId){joystick.active=false;joystick.pointerId=null;joystick.x=0;joystick.y=0;cross.style.display='none'}});
 canvas.addEventListener('pointercancel',e=>{if(e.pointerId===joystick.pointerId){joystick.active=false;joystick.pointerId=null;cross.style.display='none'}});
-addEventListener('keydown',e=>{const k=220;if(e.code==='ArrowLeft'||e.code==='KeyA')player.tx-=k;if(e.code==='ArrowRight'||e.code==='KeyD')player.tx+=k;if(e.code==='ArrowUp'||e.code==='KeyW')player.ty-=k;if(e.code==='ArrowDown'||e.code==='KeyS')player.ty+=k});
+addEventListener('keydown',e=>{const k=165;if(e.code==='ArrowLeft'||e.code==='KeyA')player.tx-=k;if(e.code==='ArrowRight'||e.code==='KeyD')player.tx+=k;if(e.code==='ArrowUp'||e.code==='KeyW')player.ty-=k;if(e.code==='ArrowDown'||e.code==='KeyS')player.ty+=k});
 function burst(x,y,n,c){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random-.5)*180,vy:(Math.random-.5)*180,a:1,c,s:2+Math.random*4})}
 function spawnEnemy(){
   const edge=Math.floor(Math.random()*4);
@@ -66,7 +66,7 @@ function spawnEnemy(){
   const stats={normal:[22,72,20],fast:[14,115,14],heavy:[34,48,28]}[type];
   enemies.push({type,x,y,size:stats[2]*(.9+Math.random()*.2),r:stats[2]*.75,hp:stats[1]*(1+level*.06),maxHp:stats[1]*(1+level*.06),speed:stats[0]*(1+level*.025),hit:0,spawn:.35});
 }
-function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random-.5).slice(0,3);for(const u of pool){const card=document.createElement('button');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><p>${u.desc}</p><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong>`;card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
+function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random-.5).slice(0,3);for(const u of pool){const card=document.createElement('div');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong><button class="info-btn" type="button" aria-label="Afficher la description">i</button><div class="upgrade-desc" role="tooltip">${u.desc}</div>`;const info=card.querySelector('.info-btn');info.onclick=e=>{e.stopPropagation();card.classList.toggle('show-desc')};card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
 function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);document.getElementById('levelup').classList.add('hidden');paused=false}
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
@@ -89,7 +89,7 @@ function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();wav
   }
   shotTimer=upgrades.fireRate
  }
- player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*9*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*9*upgrades.speed);
+ player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*7*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*7*upgrades.speed);
  for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r){e.hp-=22*upgrades.damage;b.life-=b.pierce>=0?.01:1;e.hit=.12;e.pierceHits=(e.pierceHits||0)+1;if(e.pierceHits>b.pierce)b.life=0;burst(b.x,b.y,5,'#61d7d4');if(e.hp<=0){score+=e.type==='heavy'?180:e.type==='fast'?120:100;addXp(e.type==='heavy'?35:e.type==='fast'?28:24);burst(e.x,e.y,14,'#ff4c67')}}}}
  bullets=bullets.filter(b=>b.life>0&&b.x>-30&&b.x<W+30&&b.y>-30&&b.y<H+30);enemies=enemies.filter(e=>e.hp>0&&e.x>-80&&e.x<W+80&&e.y>-80&&e.y<H+80);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.a-=dt*1.8});particles=particles.filter(p=>p.a>0);screenShake=Math.max(0,screenShake-dt*30);
