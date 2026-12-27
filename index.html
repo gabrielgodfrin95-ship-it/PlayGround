@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d12">
+  <meta name="description" content="Anime Card Universe — collectionne les héros, ouvre tes boosters et bâtis ta légende.">
+  <title>Anime Card Universe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="Anime Card Universe, accueil"><span class="brand-mark">✦</span><span class="brand-copy">ANIME CARD<span>UNIVERSE</span></span></a>
+      <div class="side-label">MENU</div>
+      <nav class="side-nav" aria-label="Navigation principale">
+        <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span>Accueil</button>
+        <button class="nav-item" data-view="collection"><span class="nav-icon">▧</span>Collection <span class="nav-count" id="nav-collection">0</span></button>
+        <button class="nav-item" data-view="missions"><span class="nav-icon">◉</span>Missions</button>
+        <button class="nav-item" data-view="shop"><span class="nav-icon">♙</span>Boutique</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-event"><div class="event-orb">✧</div><div><b>Éclats d’éther</b><span>Saison 01 · En cours</span></div><i>↗</i></div>
+        <button class="nav-item" data-view="profile"><span class="nav-icon">◌</span>Mon profil</button>
+        <div class="sidebar-user"><div class="user-avatar">K</div><div><b id="side-player-name">Kaori</b><span>Niveau <span id="side-level">1</span></span></div><button id="settings-btn" class="icon-button" aria-label="Paramètres">⚙</button></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">✦</span> ANIME CARD UNIVERSE</div>
+        <div class="breadcrumb" id="breadcrumb">ACCUEIL <span>/</span> LE HUB</div>
+        <div class="top-actions">
+          <button class="currency-pill" data-view="shop"><span class="coin-icon">✧</span><b id="coin-count">0</b><span class="plus">+</span></button>
+          <button class="player-chip" data-view="profile"><span class="top-avatar">K</span><span><b id="top-player-name">Kaori</b><small>Niv. <span id="top-level">1</span></small></span><span class="chevron">⌄</span></button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-home">
+        <div class="welcome-row"><div><div class="eyebrow"><span class="sparkle">✦</span> TON VOYAGE COMMENCE ICI</div><h1>Le destin s'écrit<br><span>carte après carte.</span></h1><p class="welcome-copy">Collectionne les héros d'univers extraordinaires et compose ta légende.</p></div><div class="welcome-badge"><span>✦</span><b>SAISON 01</b><small>ÉCLATS D'ÉTHER</small></div></div>
+        <div class="home-grid">
+          <section class="booster-panel panel">
+            <div class="panel-heading"><div><div class="eyebrow">TON PROCHAIN VOYAGE</div><h2>Réserve de boosters</h2></div><span class="live-dot">RÉGÉNÉRATION AUTO</span></div>
+            <div class="booster-stage">
+              <div class="stage-glow"></div><div class="booster-art" id="booster-art" role="img" aria-label="Booster Éclats d'éther"><div class="pack-top">ACU <span>✦</span></div><div class="pack-shine"></div><div class="pack-rune">✧</div><div class="pack-title">ÉCLATS<br><i>D'ÉTHER</i></div><div class="pack-bottom"><span>COLLECTION 01</span><span>✦ ✧ ✦</span></div></div>
+              <div class="stage-copy"><div class="pack-tag">BOOSTER DE SAISON</div><h3>Éclats d'éther</h3><p>5 cartes · tous les univers</p><div class="rarity-dots"><span class="dot common"></span><span class="dot uncommon"></span><span class="dot rare"></span><span class="dot epic"></span><span class="dot legendary"></span><span class="dot mythic"></span><small>Jusqu'à Mythique</small></div></div>
+            </div>
+            <div class="booster-footer"><div class="stock-box"><div class="stock-label">BOOSTERS <span id="booster-stock">5</span><i>/ 10</i></div><div class="stock-track"><div class="stock-fill" id="stock-fill"></div></div><div class="timer-line"><span class="timer-icon">◷</span><span id="booster-timer">Prochain dans 10:00</span><span class="timer-status" id="timer-status">EN COURS</span></div></div><button class="button-primary open-button" id="open-booster"><span>Ouvrir un booster</span><span class="button-arrow">↗</span></button></div>
+          </section>
+          <section class="daily-panel panel"><div class="panel-heading"><div><div class="eyebrow">PETIT RITUEL, GRANDE DESTINÉE</div><h2>Récompense du jour</h2></div><span class="day-streak">✦ <b id="login-streak">1</b> JOUR</span></div><div class="daily-reward"><div class="reward-icon">✧</div><div class="reward-text"><b id="daily-title">Connexion quotidienne</b><span id="daily-description">Un cadeau t'attend dans ta boutique.</span></div><button id="daily-claim" class="button-secondary">Récupérer</button></div><div class="week-strip" id="week-strip"></div></section>
+          <section class="missions-panel panel"><div class="panel-heading"><div><div class="eyebrow">TES OBJECTIFS DU JOUR</div><h2>Missions quotidiennes</h2></div><button class="text-link" data-view="missions">Tout voir <span>↗</span></button></div><div id="home-missions" class="mission-list compact"></div></section>
+          <section class="collection-panel panel"><div class="panel-heading"><div><div class="eyebrow">TA COLLECTION GRANDIT</div><h2>Codex des héros</h2></div><button class="text-link" data-view="collection">Ouvrir le codex <span>↗</span></button></div><div class="collection-progress"><div class="progress-ring" id="progress-ring"><div><b id="collection-percent">0%</b><small>COMPLÉTÉ</small></div></div><div class="progress-info"><b><span id="unique-count">0</span> <i>/ 30</i> héros découverts</b><span>Chaque carte révèle un fragment de leur histoire.</span><div class="mini-progress"><span id="collection-bar"></span></div><small><span id="owned-total">0</span> cartes au total · doublons inclus</small></div></div><div class="recent-cards" id="recent-cards"></div></section>
+        </div>
+      </section>
+
+      <section class="view" id="view-collection"><div class="page-heading"><div><div class="eyebrow">LE CODEX DES HÉROS</div><h1>Ta collection</h1><p>Chaque légende a un visage. Découvre-les tous.</p></div><div class="collection-stat"><b id="collection-heading-count">0 / 30</b><span>HÉROS DÉCOUVERTS</span></div></div><div class="filter-row"><label class="search-box"><span>⌕</span><input id="card-search" type="search" placeholder="Rechercher un héros..." autocomplete="off"></label><select id="rarity-filter" aria-label="Filtrer par rareté"><option value="all">Toutes les raretés</option><option value="MYTH">Mythique</option><option value="LEG">Légendaire</option><option value="EP">Épique</option><option value="R">Rare</option><option value="UC">Peu commune</option><option value="C">Commune</option></select><select id="universe-filter" aria-label="Filtrer par univers"><option value="all">Tous les univers</option></select><select id="sort-filter" aria-label="Trier les cartes"><option value="rarity">Trier : rareté</option><option value="name">Trier : nom</option><option value="owned">Trier : possédées d'abord</option></select></div><div class="collection-summary"><span id="collection-results">0 cartes visibles</span><div class="rarity-legend"><span><i class="dot mythic"></i>Mythique</span><span><i class="dot legendary"></i>Légendaire</span><span><i class="dot epic"></i>Épique</span></div></div><div class="card-grid" id="collection-grid"></div></section>
+
+      <section class="view" id="view-missions"><div class="page-heading"><div><div class="eyebrow">UN PAS APRÈS L'AUTRE</div><h1>Missions</h1><p>Les petites aventures forgent les grandes légendes.</p></div><div class="mission-refresh">↻ <span>Se renouvelle dans <b id="mission-reset">--:--:--</b></span></div></div><div class="mission-hero panel"><div class="mission-hero-icon">✧</div><div><div class="eyebrow">TABLEAU DE BORD</div><h2>À toi de jouer, héros.</h2><p>Accomplis tes objectifs pour gagner des éclats et de l'expérience.</p></div><div class="mission-total"><b id="mission-complete-count">0 / 3</b><span>MISSIONS TERMINÉES</span></div></div><div class="mission-full-list" id="all-missions"></div><div class="achievement-section"><div class="section-title"><div><div class="eyebrow">AU-DELÀ DU QUOTIDIEN</div><h2>Succès</h2></div><span id="achievement-count">0 / 6 débloqués</span></div><div id="achievements" class="achievement-grid"></div></div></section>
+
+      <section class="view" id="view-shop"><div class="page-heading"><div><div class="eyebrow">ÉCHANGE TES ÉCLATS</div><h1>Boutique</h1><p>Les légendes s'obtiennent en jouant. Aucun achat requis.</p></div><div class="shop-balance"><span class="coin-icon">✧</span><b id="shop-coins">0</b><small>ÉCLATS</small></div></div><section class="shop-feature panel"><div class="shop-feature-art"><div class="shop-pack">✦<b>ÉCLATS<br>D'ÉTHER</b><small>BOOSTER SPÉCIAL</small></div></div><div class="shop-feature-copy"><div class="eyebrow">OFFRE DE LA SAISON</div><h2>Booster de l'aurore</h2><p>5 cartes garanties, avec une chance accrue de découvrir une carte Rare ou mieux.</p><div class="shop-perks"><span>✦ 5 cartes</span><span>✦ Taux rare amélioré</span></div><button id="buy-special" class="button-primary">Échanger · <span class="coin-icon">✧</span> 120</button></div><span class="limited-tag">À LA UNE</span></section><div class="section-title shop-title"><div><div class="eyebrow">DE PETITS EXTRAS</div><h2>Cosmétiques</h2></div><span>Tout est cosmétique. Joue à ton rythme.</span></div><div class="cosmetic-grid" id="cosmetic-grid"></div><div class="shop-note"><span>♡</span> La progression est entièrement gratuite : les boosters reviennent avec le temps, et les éclats se gagnent en jouant.</div></section>
+
+      <section class="view" id="view-profile"><div class="profile-hero panel"><div class="profile-avatar" id="profile-avatar">K</div><div class="profile-identity"><div class="eyebrow">VOYAGEUR DE L'UNIVERS</div><h1 id="profile-name">Kaori</h1><span>Explorateur des mondes · Depuis aujourd'hui</span></div><button class="button-secondary" id="rename-player">Modifier le nom</button><div class="profile-level"><b id="profile-level">1</b><span>NIVEAU</span></div></div><div class="level-progress panel"><div class="level-top"><div><span class="eyebrow">PROGRESSION</span><h2>Niveau <span id="level-current">1</span></h2></div><span><b id="xp-current">0</b> / <span id="xp-needed">100</span> XP</span></div><div class="level-bar"><span id="xp-bar"></span></div><div class="level-foot"><span>Continue à ouvrir des boosters pour gagner de l'XP.</span><span>Prochain niveau <b>✦</b></span></div></div><div class="stats-grid"><div class="stat-card panel"><span class="stat-icon">▧</span><b id="stat-cards">0</b><span>CARTES OBTENUES</span></div><div class="stat-card panel"><span class="stat-icon">✧</span><b id="stat-unique">0</b><span>HÉROS DÉCOUVERTS</span></div><div class="stat-card panel"><span class="stat-icon">♢</span><b id="stat-packs">0</b><span>BOOSTERS OUVERTS</span></div><div class="stat-card panel"><span class="stat-icon">◈</span><b id="stat-legendary">0</b><span>ÉPIQUES OU MIEUX</span></div></div><div class="profile-footer"><span>✦ Tes données sont sauvegardées sur cet appareil.</span><button id="reset-game" class="text-link danger">Réinitialiser la partie</button></div></section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Navigation mobile"><button class="mobile-nav-item active" data-view="home"><span>⌂</span>Accueil</button><button class="mobile-nav-item" data-view="collection"><span>▧</span>Codex</button><button class="mobile-open" id="mobile-open" aria-label="Ouvrir un booster">✦</button><button class="mobile-nav-item" data-view="missions"><span>◉</span>Missions</button><button class="mobile-nav-item" data-view="shop"><span>♙</span>Boutique</button></nav>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" id="modal-close" aria-label="Fermer">×</button><div id="modal-content"></div></div></div>
+    <div class="opening-overlay" id="opening-overlay" aria-hidden="true"><div class="opening-bg"></div><div class="opening-topline"><span>ANIME CARD UNIVERSE</span><button id="opening-close">✕</button></div><div class="opening-content"><div class="eyebrow">UN NOUVEAU CHAPITRE</div><h2 id="opening-title">L'éther s'éveille...</h2><div class="opening-pack-wrap" id="opening-pack-wrap"><div class="opening-pack"><span>✦</span><b>ÉCLATS<br>D'ÉTHER</b><i>✧</i></div></div><div class="opening-hint" id="opening-hint">Touchez le booster pour l'ouvrir</div><div class="reveal-progress" id="reveal-progress"></div><div class="reveal-card-wrap" id="reveal-card-wrap"></div><div class="opening-controls" id="opening-controls"></div></div></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
