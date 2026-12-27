@@ -14,8 +14,8 @@ const catalog=[
 ];
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
 const levels={};catalog.forEach(u=>levels[u.id]=0);
-function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=1.1;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8});catalog.forEach(u=>levels[u.id]=0);
-  for(let i=0;i<2;i++)spawnEnemy();
+function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=2.2;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8});catalog.forEach(u=>levels[u.id]=0);
+  for(let i=0;i<1;i++)spawnEnemy();
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
 const cross=document.getElementById('crosshair');
@@ -72,9 +72,9 @@ function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
 function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){
-  const count=wave>=5&&Math.random()<.18?2:1;
+  const count=1;
   for(let i=0;i<count;i++)spawnEnemy();
-  spawnTimer=Math.max(.28,1.05-wave*.018-Math.random()*.28);
+  spawnTimer=Math.max(.65,1.65-wave*.012-Math.random()*.35);
 }
  if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){reloadTimer=0;ammo=4}}else{shotTimer-=dt;if(shotTimer<=0&&ammo>0){
   let target=null,bestDistance=Infinity;
