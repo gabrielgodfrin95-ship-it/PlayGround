@@ -64,7 +64,7 @@ function spawnEnemy(){
   else{x=-margin;y=margin+Math.random()*Math.max(1,H-margin*2)}
   const roll=Math.random();
   const type=roll>.94?'orange':roll>.82?'heavy':roll>.55?'fast':'normal';
-  const stats={normal:[22,72,20],fast:[14,115,14],heavy:[34,48,28],orange:[8,288,26]}[type];
+  const stats={normal:[22,72,15],fast:[14,115,11],heavy:[34,48,21],orange:[8,288,20]}[type];
   enemies.push({type,x,y,size:stats[2]*(.9+Math.random()*.2),r:stats[2]*.75,hp:stats[1]*(1+level*.06),maxHp:stats[1]*(1+level*.06),speed:stats[0]*(1+level*.025),hit:0,spawn:.35});
 }
 function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random()-.5).slice(0,3);for(const u of pool){const card=document.createElement('div');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong><button class="info-btn" type="button" aria-label="Afficher la description">i</button><div class="upgrade-desc" role="tooltip">${u.desc}</div>`;const info=card.querySelector('.info-btn');info.onclick=e=>{e.stopPropagation();card.classList.toggle('show-desc')};card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
@@ -72,9 +72,9 @@ function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
 function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){
-  const count=wave>=5&&Math.random()<.25?3:wave>=3&&Math.random()<.35?2:1;
+  const count=wave>=5&&Math.random()<.18?2:1;
   for(let i=0;i<count;i++)spawnEnemy();
-  spawnTimer=Math.max(.12,.58-wave*.018-Math.random()*.18);
+  spawnTimer=Math.max(.28,1.05-wave*.018-Math.random()*.28);
 }
  if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){reloadTimer=0;ammo=4}}else{shotTimer-=dt;if(shotTimer<=0&&ammo>0){
   let target=null,bestDistance=Infinity;
