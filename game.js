@@ -78,7 +78,8 @@ function spawnEnemy(){
   else{x=-margin;y=margin+Math.random()*Math.max(1,H-margin*2)}
   const roll=Math.random();
   const type=roll>.94?'orange':roll>.82?'heavy':roll>.55?'fast':'normal';
-  const stats={normal:[22,72,15],fast:[14,115,11],heavy:[34,48,21],orange:[8,288,20]}[type];
+  const stats={normal:[22,72,15,2],fast:[14,115,11,2],heavy:[34,48,21,10],orange:[8,288,20,10]}[type];
+  const hp=stats[3];
   enemies.push({type,x,y,size:stats[2]*(.9+Math.random()*.2),r:stats[2]*.75,hp,maxHp:hp,speed:stats[0]*(1+level*.025),hit:0,spawn:.35});
 }
 function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random()-.5).slice(0,3);for(const u of pool){const card=document.createElement('div');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong><button class="info-btn" type="button" aria-label="Afficher la description">i</button><div class="upgrade-desc" role="tooltip">${u.desc}</div>`;const info=card.querySelector('.info-btn');info.onclick=e=>{e.stopPropagation();card.classList.toggle('show-desc')};card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
