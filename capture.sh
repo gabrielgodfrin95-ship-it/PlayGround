@@ -59,24 +59,30 @@ const infrastructureFailure = error => {
       ['desktop', { width: 1440, height: 900 }, false],
       ['mobile', { width: 390, height: 844 }, true]
     ]) {
-      const page = await browser.newPage({
+      const context = await browser.newContext({
         viewport,
         isMobile: mobile,
         hasTouch: mobile,
-        deviceScaleFactor: mobile ? 2 : 1
+        deviceScaleFactor: mobile ? 2 : 1,
+        ignoreHTTPSErrors: false
       }).catch(infrastructureFailure);
+      const page = await context.newPage().catch(infrastructureFailure);
+      await context.setExtraHTTPHeaders({ 'Cache-Control': 'no-cache' }).catch(infrastructureFailure);
       page.setDefaultTimeout(30000);
       const defects = [];
       page.on('pageerror', error => defects.push(`JavaScript error: ${error.message}`));
       page.on('response', response => {
         if (response.status() >= 400 && new URL(response.url()).origin === origin) {
+          if ([408, 429, 500, 502, 503, 504].includes(response.status())) failureCode = 75;
           defects.push(`HTTP ${response.status()}: ${response.url()}`);
         }
       });
 
       let response;
       try {
-        response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        const targetUrl = new URL(url);
+        targetUrl.searchParams.set('_capture', '52113863656');
+        response = await page.goto(targetUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 });
       } catch (error) {
         infrastructureFailure(error);
       }
@@ -103,7 +109,7 @@ const infrastructureFailure = error => {
         if (error.name === 'TimeoutError' || !browser.isConnected()) failureCode = 75;
         throw error;
       });
-      await page.close().catch(error => { failureCode = 75; throw error; });
+      await context.close().catch(error => { failureCode = 75; throw error; });
       console.log(`Saved ${path.join(output, `final-${name}.png`)}`);
     }
   } catch (error) {
