@@ -44,7 +44,20 @@ function update(dt){if(paused)return;dt=Math.min(dt,.033);wave=1+Math.floor(scor
   for(let i=0;i<count;i++)spawnEnemy();
   spawnTimer=Math.max(.12,.58-wave*.018-Math.random()*.18);
 }
- shotTimer-=dt;if(shotTimer<=0){const angle=Math.atan2(player.ty-player.y,player.tx-player.x);for(let i=0;i<upgrades.multishot;i++){const spread=(i-(upgrades.multishot-1)/2)*.12,a=angle+spread;bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce})}shotTimer=upgrades.fireRate}
+ shotTimer-=dt;if(shotTimer<=0){
+  let target=null,bestDistance=Infinity;
+  for(const enemy of enemies){
+   if(enemy.hp<=0)continue;
+   const dx=enemy.x-player.x,dy=enemy.y-player.y,distance=dx*dx+dy*dy;
+   if(distance<bestDistance){bestDistance=distance;target=enemy}
+  }
+  const angle=target?Math.atan2(target.y-player.y,target.x-player.x):Math.atan2(player.ty-player.y,player.tx-player.x);
+  for(let i=0;i<upgrades.multishot;i++){
+   const spread=(i-(upgrades.multishot-1)/2)*.12,a=angle+spread;
+   bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce});
+  }
+  shotTimer=upgrades.fireRate
+ }
  player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*9*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*9*upgrades.speed);
  for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r){e.hp-=22*upgrades.damage;b.life-=b.pierce>=0?.01:1;e.hit=.12;e.pierceHits=(e.pierceHits||0)+1;if(e.pierceHits>b.pierce)b.life=0;burst(b.x,b.y,5,'#61d7d4');if(e.hp<=0){score+=e.type==='heavy'?180:e.type==='fast'?120:100;addXp(e.type==='heavy'?35:e.type==='fast'?28:24);burst(e.x,e.y,14,'#ff4c67')}}}}
