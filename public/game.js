@@ -32,6 +32,13 @@ const settings=document.getElementById('settings'),zoomValue=document.getElement
 function saveSettings(){localStorage.setItem('nightwatchSettings',JSON.stringify({zoom:gameZoom,damageNumbers:showDamageNumbers}))}
 function applyZoom(){document.getElementById('app').style.setProperty('--game-zoom',gameZoom);canvas.style.transform=`scale(${gameZoom})`;canvas.style.transformOrigin='center';zoomValue.textContent=Math.round(gameZoom*100)+'%';resize()}
 function updateDamageToggle(){document.getElementById('damageYes').classList.toggle('active',showDamageNumbers);document.getElementById('damageNo').classList.toggle('active',!showDamageNumbers)}
+document.getElementById('dictionaryBtn').onclick=()=>document.getElementById('dictionary').classList.remove('hidden');
+document.getElementById('dictionaryClose').onclick=()=>document.getElementById('dictionary').classList.add('hidden');
+const dictionaryLevels={
+ damage:['+1 dégât','+2 dégâts','+3 dégâts'],fireRate:['-18 % délai','-33 % délai','-45 % délai'],multishot:['+1 projectile','+2 projectiles','+3 projectiles'],backShot:['+1 balle arrière','+2 balles arrière','+3 balles arrière'],speed:['+18 % vitesse','+36 % vitesse','+54 % vitesse'],pierce:['1 cible supplémentaire','2 cibles supplémentaires','3 cibles supplémentaires'],heal:['+40 santé','+80 santé','Santé restaurée'],reload:['-18 % recharge','-33 % recharge','-45 % recharge'],fire:['+1 feu / seconde','+2 feu / seconde','+3 feu / seconde'],swords:['1 épée orbitale','2 épées orbitales','3 épées orbitales'],swordSpeed:['+18 % vitesse','+36 % vitesse','+54 % vitesse'],ice:['1 dégât / 0,5 s','1 dégât + glace II','1 dégât + glace III'],magic:['+1 magie / seconde','+2 magie / seconde','+3 magie / seconde']
+};
+function renderDictionary(){const grid=document.getElementById('dictionaryGrid');grid.innerHTML=catalog.map(u=>`<article class="dictionary-card"><div class="dictionary-icon">${u.icon}</div><div class="dictionary-copy"><strong>${u.name}</strong><small>${u.desc}</small><div class="rank-list">${dictionaryLevels[u.id].map((text,i)=>`<div><span>RANG ${['I','II','III'][i]}</span><b>${text}</b></div>`).join('')}</div></div></article>`).join('')}
+renderDictionary();
 document.getElementById('settingsBtn').onclick=()=>settings.classList.remove('hidden');
 document.getElementById('settingsClose').onclick=()=>settings.classList.add('hidden');
 document.getElementById('zoomOut').onclick=()=>{gameZoom=Math.max(.8,Math.round((gameZoom-.1)*10)/10);applyZoom();saveSettings()};
