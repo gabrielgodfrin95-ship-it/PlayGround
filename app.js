@@ -12,12 +12,18 @@ import * as THREE from './vendor/three.module.js';
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101619);
   scene.fog = new THREE.Fog(0x182326, 18, 64);
-  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 100);
-  camera.position.set(0, 4.1, 8.2);
+  const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 120);
+  camera.position.set(0, 5.8, 20.5);
   camera.lookAt(0, 1.05, -7);
   let sceneReady = false, roadGroup, runnerGroup, shadowPlane;
   const threeObjects = new Map();
   const lanePositions = [-3.25, 0, 3.25];
+  const runnerWorldZ = 4.2;
+  const worldUnitsPerGameUnit = 30;
+  const runnerHalfWidth = .62;
+  const runnerHalfDepth = .34;
+  const runnerHeight = 2.55;
+  const laneWorldX = (value) => lanePositions[0] + (lanePositions[2] - lanePositions[0]) * value / 2;
   const $ = (id) => document.getElementById(id);
   const ui = {
     title: $('title-screen'), pause: $('pause-screen'), over: $('over-screen'),
@@ -151,8 +157,6 @@ import * as THREE from './vendor/three.module.js';
   canvas.addEventListener('pointercancel', () => { swipeStart = null; });
 
   const roadScrollers = [];
-  const runnerZ = 4.2;
-  const worldUnitsPerGameUnit = 30;
 
   function material(color, roughness = .72, metalness = .06) {
     return new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -240,14 +244,14 @@ import * as THREE from './vendor/three.module.js';
       const shoe = addMesh(new THREE.BoxGeometry(.35, .14, .58), material(0x101619, .62), runnerGroup);
       shoe.position.set(side * .22, .1, .12);
     }
-    runnerGroup.position.z = runnerZ;
+    runnerGroup.position.z = runnerWorldZ;
 
     shadowPlane = new THREE.Mesh(
       new THREE.CircleGeometry(.82, 24),
       new THREE.MeshBasicMaterial({ color: 0x050809, transparent: true, opacity: .34, depthWrite: false })
     );
     shadowPlane.rotation.x = -Math.PI / 2;
-    shadowPlane.position.set(0, .018, runnerZ);
+    shadowPlane.position.set(0, .018, runnerWorldZ);
     scene.add(shadowPlane);
   }
 
@@ -304,7 +308,7 @@ import * as THREE from './vendor/three.module.js';
         scene.add(object);
         threeObjects.set(item, object);
       }
-      object.position.set(lanePositions[item.lane], item.type === 'coin' ? 1.48 : 0, runnerZ + (.13 - item.z) * worldUnitsPerGameUnit);
+      object.position.set(lanePositions[item.lane], item.type === 'coin' ? 1.48 : 0, runnerWorldZ + (.13 - item.z) * worldUnitsPerGameUnit);
       if (item.type === 'coin') object.rotation.y = Math.sin(elapsed * 3 + (item.phase || 0)) * .24;
     }
   }
@@ -346,7 +350,7 @@ import * as THREE from './vendor/three.module.js';
         new THREE.SphereGeometry(.055 + Math.random() * .045, 6, 5),
         new THREE.MeshBasicMaterial({ color: 0xd8ff58, transparent: true, opacity: 1 })
       );
-      mesh.position.set(x, 1.5, runnerZ - .4);
+      mesh.position.set(x, 1.5, runnerWorldZ - .4);
       scene.add(mesh);
       particles.push({
         mesh,
@@ -378,6 +382,8 @@ import * as THREE from './vendor/three.module.js';
     elapsed += dt; distance += speed * 15 * dt;
     speed = Math.min(.72, .34 + elapsed * .0032);
     sceneryOffset += speed * dt;
+    const previousLaneVisual = laneVisual;
+    const previousJump = jump;
     laneVisual += (lane - laneVisual) * Math.min(1, dt * 13);
     if (jump > 0 || jumpVelocity > 0) {
       jump += jumpVelocity * dt; jumpVelocity -= 5.2 * dt;
@@ -385,21 +391,59 @@ import * as THREE from './vendor/three.module.js';
     }
     spawnIn -= dt * (speed / .34);
     if (spawnIn <= 0) spawn();
-    const runnerZ = .13;
+
+    const playerXBefore = laneWorldX(previousLaneVisual);
+    const playerXAfter = laneWorldX(laneVisual);
     for (const item of objects) {
+      if (item.checked) continue;
       const previousZ = item.z;
       item.z -= speed * dt;
-      const hitFront = item.type === 'coin' ? .095 : .082;
-      const hitBack = item.type === 'coin' ? .085 : .105;
-      const crossedPlayer = previousZ >= runnerZ - hitBack && item.z <= runnerZ + hitFront;
-      if (item.checked || !crossedPlayer || Math.abs(laneVisual - item.lane) > .43) continue;
-      item.checked = true;
-      if (item.type === 'coin') {
-        item.collected = true;
-        coins++; ui.coins.textContent = String(coins).padStart(2, '0');
-        burst(item.lane); sound(790 + (coins % 4) * 90, .07);
-      } else if (jump < (item.type === 'barrier' ? .36 : .50)) {
-        endGame(); break;
+
+      // Convert gameplay depth to the same world coordinates as the 3D meshes.
+      const itemZBefore = runnerWorldZ + (.13 - previousZ) * worldUnitsPerGameUnit;
+      const itemZAfter = runnerWorldZ + (.13 - item.z) * worldUnitsPerGameUnit;
+      const isCoin = item.type === 'coin';
+      const itemHalfDepth = isCoin ? .34 : .56;
+      const collisionDepth = itemHalfDepth + runnerHalfDepth;
+      const zMin = Math.min(itemZBefore, itemZAfter);
+      const zMax = Math.max(itemZBefore, itemZAfter);
+      if (zMin > runnerWorldZ + collisionDepth || zMax < runnerWorldZ - collisionDepth) continue;
+
+      // Use the player's interpolated position at the moment depths overlap.
+      const zTravel = itemZAfter - itemZBefore;
+      const crossingT = zTravel > 0
+        ? Math.max(0, Math.min(1, (runnerWorldZ - itemZBefore) / zTravel))
+        : 0;
+      const playerX = playerXBefore + (playerXAfter - playerXBefore) * crossingT;
+      const itemX = lanePositions[item.lane];
+      const itemHalfWidth = isCoin ? .34 : (item.type === 'barrier' ? .825 : .86);
+      const horizontalOverlap = Math.abs(playerX - itemX) <= runnerHalfWidth + itemHalfWidth;
+      const jumpAtCrossing = Math.max(0, previousJump + (jump - previousJump) * crossingT) * 1.65;
+
+      if (isCoin) {
+        const coinY = 1.48, coinRadius = .34;
+        const playerBottom = jumpAtCrossing;
+        const playerTop = playerBottom + runnerHeight;
+        const verticalOverlap = playerBottom <= coinY + coinRadius && playerTop >= coinY - coinRadius;
+        if (horizontalOverlap && verticalOverlap) {
+          item.checked = true;
+          item.collected = true;
+          coins++; ui.coins.textContent = String(coins).padStart(2, '0');
+          burst(item.lane); sound(790 + (coins % 4) * 90, .07);
+        } else if (itemZAfter > runnerWorldZ + collisionDepth) {
+          item.checked = true;
+        }
+      } else {
+        const obstacleHeight = item.type === 'barrier' ? .82 : 1.55;
+        const playerBottom = jumpAtCrossing;
+        const playerTop = playerBottom + runnerHeight;
+        const verticalOverlap = playerBottom < obstacleHeight && playerTop > 0;
+        if (horizontalOverlap && verticalOverlap) {
+          item.checked = true;
+          endGame(); break;
+        } else if (itemZAfter > runnerWorldZ + collisionDepth) {
+          item.checked = true;
+        }
       }
     }
     objects = objects.filter(item => item.z > -.05 && !item.collected);
@@ -408,11 +452,11 @@ import * as THREE from './vendor/three.module.js';
     ui.speed.textContent = `VITESSE ${String(1 + Math.floor(elapsed / 16)).padStart(2, '0')}`;
   }
 
-  function render() {
+  function render(dt) {
     buildScene3D();
     syncThreeObjects();
     drawRunner();
-    updateParticles(Math.min(.04, (performance.now() - (last || performance.now())) / 1000));
+    updateParticles(dt);
 
     for (const marker of roadScrollers) {
       marker.position.z = ((marker.userData.baseZ - sceneryOffset * 4.1 + 68) % marker.userData.period) - 34;
@@ -425,7 +469,7 @@ import * as THREE from './vendor/three.module.js';
   function frame(now) {
     const dt = Math.min(.04, (now - (last || now)) / 1000);
     last = now;
-    update(dt); render();
+    update(dt); render(dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
