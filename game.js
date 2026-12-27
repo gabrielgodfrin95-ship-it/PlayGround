@@ -14,8 +14,8 @@ const catalog=[
 ];
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
 const levels={};catalog.forEach(u=>levels[u.id]=0);
-function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=.25;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8});catalog.forEach(u=>levels[u.id]=0);
-  for(let i=0;i<5;i++)spawnEnemy();
+function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=1.1;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8});catalog.forEach(u=>levels[u.id]=0);
+  for(let i=0;i<2;i++)spawnEnemy();
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
 const cross=document.getElementById('crosshair');
