@@ -13,7 +13,9 @@ const catalog=[
 ];
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
 const levels={};catalog.forEach(u=>levels[u.id]=0);
-function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=.8;shotTimer=.15;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0});catalog.forEach(u=>levels[u.id]=0);player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementByElementById('levelup').classList.add('hidden');last=performance.now()}
+function start(){running=true;paused=false;score=0;wave=1;health=100;xp=0;xpNeed=100;level=1;spawnTimer=.25;shotTimer=.15;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0});catalog.forEach(u=>levels[u.id]=0);
+  for(let i=0;i<5;i++)spawnEnemy();
+  player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementByElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
 const cross=document.getElementById('crosshair');
 function pointer(e){const r=canvas.getBoundingClientRect(),p=e.touches?e.touches[0]:e;player.tx=Math.max(35,Math.min(W-35,p.clientX-r.left));player.ty=Math.max(H*.28,Math.min(groundY,p.clientY-r.top));cross.style.left=p.clientX+'px';cross.style.top=p.clientY+'px';cross.style.display='block'}
@@ -37,7 +39,11 @@ function showLevelUp(){paused=true;level++;document.getElementById('level').text
 function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);document.getElementById('levelup').classList.add('hidden');paused=false}
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
-function update(dt){if(paused)return;dt=Math.min(dt,.033);wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnTimer=Math.max(.28,1.05-wave*.035-Math.random*.35)}
+function update(dt){if(paused)return;dt=Math.min(dt,.033);wave=1+Math.floor(score/2200);spawnTimer-=dt;if(spawnTimer<=0){
+  const count=wave>=5&&Math.random()<.25?3:wave>=3&&Math.random()<.35?2:1;
+  for(let i=0;i<count;i++)spawnEnemy();
+  spawnTimer=Math.max(.12,.58-wave*.018-Math.random()*.18);
+}
  shotTimer-=dt;if(shotTimer<=0){const angle=Math.atan2(player.ty-player.y,player.tx-player.x);for(let i=0;i<upgrades.multishot;i++){const spread=(i-(upgrades.multishot-1)/2)*.12,a=angle+spread;bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce})}shotTimer=upgrades.fireRate}
  player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*9*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*9*upgrades.speed);
  for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
