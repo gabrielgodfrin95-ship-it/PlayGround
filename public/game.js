@@ -2,7 +2,7 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W,H,groundY,last=0,running=false,paused=false,score=0,wave=1,health=100,xp=0,xpNeed=100,level=1;
 let spawnTimer=0,shotTimer=0,reloadTimer=0,ammo=4,screenShake=0,waveTimer=30;let enemies=[],bullets=[],particles=[],damageTexts=[];
 const player={x:0,y:0,r:20,tx:0,ty:0};
-const upgrades={damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8};
+const upgrades={damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,ice:0};
 const catalog=[
  {id:'damage',icon:'◆',tag:'PUISSANCE',name:'Munition lourde',desc:'Augmente les dégâts des projectiles.',gain:'+1 dégât'},
  {id:'fireRate',icon:'»',tag:'CADENCE',name:'Tir accéléré',desc:'Réduit le délai entre chaque tir.',gain:'-18% délai de tir'},
@@ -10,11 +10,14 @@ const catalog=[
  {id:'speed',icon:'➜',tag:'AGILITÉ',name:'Propulseurs',desc:'Augmente la vitesse de déplacement.',gain:'+18% vitesse'},
  {id:'pierce',icon:'╱',tag:'PERCEMENT',name:'Charge perforante',desc:'Les tirs traversent une cible supplémentaire.',gain:'+1 cible traversée'},
  {id:'heal',icon:'+',tag:'SYSTÈME',name:'Réparation',desc:'Restaure immédiatement 40 points de santé.',gain:'+40 santé'},
-  {id:'reload',icon:'↻',tag:'RECHARGE',name:'Chargeur rapide',desc:'Réduit le temps de recharge après 4 tirs.',gain:'-18% temps de recharge'}
+  {id:'reload',icon:'↻',tag:'RECHARGE',name:'Chargeur rapide',desc:'Réduit le temps de recharge après 4 tirs.',gain:'-18% temps de recharge'},
+  {id:'fire',icon:'🔥',tag:'DÉGÂTS DE FEU',name:'Couronne ardente',desc:'Inflige 1 dégât de feu continu par seconde aux ennemis proches.',gain:'+1 dégât feu / seconde'},
+  {id:'swords',icon:'◆',tag:'ORBITALE',name:'Épées tournantes',desc:'Ajoute une épée qui tourne autour du joueur et inflige des dégâts.',gain:'+1 épée orbitale'},
+  {id:'ice',icon:'❄',tag:'DÉGÂTS DE GLACE',name:'Gel glacé',desc:'Inflige 1 dégât toutes les 0,5 seconde et ralentit de 50 % pendant 1 seconde.',gain:'1 dégât +50 % ralentissement'}
 ];
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
 const levels={};catalog.forEach(u=>levels[u.id]=0);
-function start(){running=true;paused=false;score=0;wave=1;waveTimer=30;health=100;xp=0;xpNeed=100;level=1;spawnTimer=2.2;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8});catalog.forEach(u=>levels[u.id]=0);
+function start(){running=true;paused=false;score=0;wave=1;waveTimer=30;health=100;xp=0;xpNeed=100;level=1;spawnTimer=2.2;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,ice:0});catalog.forEach(u=>levels[u.id]=0);
   for(let i=0;i<1;i++)spawnEnemy();
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementById('levelup').classList.add('hidden');last=performance.now()}
 document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
@@ -84,10 +87,10 @@ function spawnEnemy(){
   enemies.push({type,x,y,size:stats[2]*(.9+Math.random()*.2),r:stats[2]*.75,hp,maxHp:hp,speed:stats[0]*(1+level*.025),hit:0,spawn:.35});
 }
 function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random()-.5).slice(0,3);for(const u of pool){const card=document.createElement('div');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong><button class="info-btn" type="button" aria-label="Afficher la description">i</button><div class="upgrade-desc" role="tooltip">${u.desc}</div>`;const info=card.querySelector('.info-btn');info.onclick=e=>{e.stopPropagation();card.classList.toggle('show-desc')};card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
-function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);if(u.id==='reload')upgrades.reload=Math.max(.5,upgrades.reload*.82);document.getElementById('levelup').classList.add('hidden');paused=false}
+function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);if(u.id==='reload')upgrades.reload=Math.max(.5,upgrades.reload*.82);if(u.id==='fire')upgrades.fire++;if(u.id==='swords')upgrades.swords++;if(u.id==='ice')upgrades.ice++;document.getElementById('levelup').classList.add('hidden');paused=false}
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function endGame(){running=false;document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString();document.getElementById('finalWave').textContent=wave;setTimeout(()=>document.getElementById('over').classList.remove('hidden'),400)}
-function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();waveTimer-=dt;if(waveTimer<=0){wave++;waveTimer=30;for(const e of enemies){e.hp*=2;e.maxHp*=2}}spawnTimer-=dt;if(spawnTimer<=0){
+function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();waveTimer-=dt;if(waveTimer<=0){wave++;waveTimer=30;for(const e of enemies){e.hp*=2;e.maxHp*=2}}for(const e of enemies){e.slowTimer=Math.max(0,(e.slowTimer||0)-dt);e.iceTimer=(e.iceTimer||0)-dt;if(upgrades.ice>0&&e.iceTimer<=0){e.hp-=upgrades.ice;e.iceTimer=.5;e.slowTimer=1;if(e.hp<=0){score+=100;burst(e.x,e.y,14,'#b9eaff')}}}for(const e of enemies){if(upgrades.fire>0&&Math.hypot(e.x-player.x,e.y-player.y)<90){e.fireTimer=(e.fireTimer||0)-dt;if(e.fireTimer<=0){e.hp-=upgrades.fire;e.fireTimer=1;burst(e.x,e.y,4,'#ff7a45')}}}for(let i=0;i<upgrades.swords;i++){const angle=(performance.now()/900)+i*Math.PI*2/Math.max(1,upgrades.swords),sx=player.x+Math.cos(angle)*62,sy=player.y+Math.sin(angle)*62;for(const e of enemies){if(e.hp>0&&Math.hypot(sx-e.x,sy-e.y)<e.r+10){e.hp-=1;e.hit=.12;if(e.hp<=0){score+=100;burst(e.x,e.y,12,'#61d7d4')}}}}spawnTimer-=dt;if(spawnTimer<=0){
   const count=1;
   for(let i=0;i<count;i++)spawnEnemy();
   spawnTimer=Math.max(.65,1.65-wave*.012-Math.random()*.35);
@@ -107,13 +110,13 @@ function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();wav
    ammo--;shotTimer=upgrades.fireRate;if(ammo===0)reloadTimer=upgrades.reload
   }}
  player.tx=Math.max(35,Math.min(W-35,player.tx));player.ty=Math.max(H*.28,Math.min(groundY,player.ty));player.x+=(player.tx-player.x)*Math.min(1,dt*7*upgrades.speed);player.y+=(player.ty-player.y)*Math.min(1,dt*7*upgrades.speed);
- for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
+ for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);const slow=e.slowTimer>0?.5:1;e.x+=Math.cos(a)*e.speed*slow*dt;e.y+=Math.sin(a)*e.speed*slow*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){health-=e.type==='heavy'?28:17;screenShake=10;burst(player.x,player.y,18,'#ff4c67');e.hp=0}} 
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r){e.hp-=upgrades.damage;b.life-=b.pierce>=0?.01:1;e.hit=.12;e.pierceHits=(e.pierceHits||0)+1;if(e.pierceHits>b.pierce)b.life=0;burst(b.x,b.y,5,'#61d7d4');if(e.hp<=0){score+=e.type==='heavy'?180:e.type==='fast'?120:100;addXp(e.type==='heavy'?35:e.type==='fast'?28:24);burst(e.x,e.y,14,'#ff4c67')}}}}
  bullets=bullets.filter(b=>b.life>0&&b.x>-30&&b.x<W+30&&b.y>-30&&b.y<H+30);enemies=enemies.filter(e=>e.hp>0&&e.x>-80&&e.x<W+80&&e.y>-80&&e.y<H+80);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.a-=dt*1.8});particles=particles.filter(p=>p.a>0);screenShake=Math.max(0,screenShake-dt*30);
  document.getElementById('healthText').textContent=Math.max(0,Math.ceil(health));document.getElementById('healthBar').style.width=Math.max(0,health)+'%';document.getElementById('xpBar').style.width=Math.min(100,xp/xpNeed*100)+'%';document.getElementById('score').textContent=String(Math.floor(score)).padStart(6,'0');document.getElementById('wave').textContent=String(wave).padStart(2,'0');if(health<=0)endGame()}
 function line(x1,y1,x2,y2,c){ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function draw(){ctx.save();if(screenShake)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);ctx.fillStyle='#071a38';ctx.fillRect(-20,-20,W+40,H+40);
- for(const b of bullets){ctx.shadowBlur=12;ctx.shadowColor='#61d7d4';ctx.fillStyle='#bafffa';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(let i=0;i<upgrades.swords;i++){const angle=(performance.now()/900)+i*Math.PI*2/Math.max(1,upgrades.swords),sx=player.x+Math.cos(angle)*62,sy=player.y+Math.sin(angle)*62;ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);ctx.fillStyle='#dbeafe';ctx.shadowBlur=10;ctx.shadowColor='#61d7d4';ctx.fillRect(-3,-12,6,24);ctx.restore()}for(const b of bullets){ctx.shadowBlur=12;ctx.shadowColor='#61d7d4';ctx.fillStyle='#bafffa';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
  for(const e of enemies){
   e.spawn=Math.max(0,(e.spawn||0)-.016);
   const s=e.size||e.r*1.5;
