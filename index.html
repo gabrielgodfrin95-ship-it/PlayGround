@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080b16">
+  <meta name="description" content="Anime Card Universe — collectionnez les légendes, une carte à la fois.">
+  <title>Anime Card Universe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#accueil" aria-label="Anime Card Universe accueil">
+        <span class="brand-mark"><span>✦</span></span>
+        <span class="brand-name">ANIME CARD<span>UNIVERSE</span></span>
+      </a>
+      <div class="side-label">MENU PRINCIPAL</div>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <button class="nav-item active" data-view="accueil"><span class="nav-icon">⌂</span>Accueil</button>
+        <button class="nav-item" data-view="collection"><span class="nav-icon">▧</span>Ma collection <span class="nav-count" id="navCardCount">0</span></button>
+        <button class="nav-item" data-view="missions"><span class="nav-icon">◎</span>Missions</button>
+        <button class="nav-item" data-view="boutique"><span class="nav-icon">♙</span>Boutique</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="daily-mini"><div class="mini-star">✦</div><div><b>Récompense du jour</b><span>Votre rendez-vous vous attend</span></div><button id="miniReward" aria-label="Réclamer la récompense du jour">›</button></div>
+        <div class="profile-mini"><div class="avatar">A</div><div class="profile-copy"><b>Aventurier</b><span id="sidebarLevel">Niveau 1</span></div><button class="icon-button" id="settingsBtn" aria-label="Paramètres">⚙</button></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu icon-button" id="mobileMenu" aria-label="Ouvrir le menu">☰</button>
+        <div class="breadcrumb"><span>UNIVERS</span><b>/</b><strong id="pageName">Accueil</strong></div>
+        <div class="top-actions">
+          <div class="currency-chip"><span class="coin-gem">✧</span><b id="coinCount">0</b><span class="currency-name">Éclats</span><button class="plus-button" data-nav="boutique" aria-label="Obtenir des éclats">+</button></div>
+          <div class="level-chip"><div class="avatar small">A</div><div><b id="topLevel">Niv. 1</b><span class="tiny-progress"><i id="topXpBar"></i></span></div></div>
+        </div>
+      </header>
+      <div class="page-wrap">
+        <section class="view active" id="view-accueil">
+          <div class="welcome-row"><div><p class="eyebrow"><span class="eyebrow-line"></span> VOTRE VOYAGE COMMENCE ICI</p><h1>Bienvenue dans <em>l'Univers.</em></h1><p class="welcome-sub">Chaque carte raconte une histoire. Quelle sera la vôtre ?</p></div><div class="streak-pill"><span>✦</span><div><b id="streakNumber">1 jour</b><small>SÉRIE DE CONNEXION</small></div></div></div>
+          <div class="hero-panel">
+            <div class="hero-art"></div><div class="hero-grain"></div><div class="hero-content">
+              <div class="hero-tag"><span class="live-dot"></span> NOUVELLE SAISON <span class="tag-divider">·</span> CHAPITRE 01</div>
+              <h2>Les chroniques<br>de <em>l'Astre oublié</em></h2>
+              <p>Des héros se dressent. Des légendes s'éveillent. Collectionnez les fragments d'un monde sans limites.</p>
+              <button class="primary-button" data-nav="collection">Explorer ma collection <span>↗</span></button>
+            </div>
+            <div class="hero-caption"><span class="caption-mark">✦</span><span>KIARA<br><small>LA VEILLEUSE D'ASTRE</small></span><b>01 / 36</b></div>
+            <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+          </div>
+          <div class="section-heading booster-heading"><div><p class="eyebrow">VOTRE PROCHAINE DÉCOUVERTE</p><h2>Réserve de boosters</h2></div><button class="text-button" data-nav="boutique">Voir la boutique <span>↗</span></button></div>
+          <div class="booster-panel">
+            <div class="booster-visual"><div class="booster-aura"></div><div class="pack pack-main"><div class="pack-top">ACU <span>✦</span></div><div class="pack-art"><div class="pack-star">✦</div><div class="pack-silhouette">✧</div></div><div class="pack-bottom">ASTRE OUBLIÉ</div></div><div class="pack pack-back"></div></div>
+            <div class="booster-info"><div class="booster-titleline"><div><span class="tiny-label">BOOSTER STANDARD</span><h3>Éclats d'Astre</h3></div><span class="season-tag">S.01</span></div><p>5 cartes mystérieuses vous attendent. Chaque paquet est une nouvelle possibilité.</p>
+              <div class="booster-meter-row"><div class="meter-label"><span>BOOSTERS DISPONIBLES</span><b id="boosterCount">0<span>/10</span></b></div><div class="booster-meter" role="progressbar" aria-label="Boosters disponibles" aria-valuemin="0" aria-valuemax="10"><i id="boosterBar"></i></div></div>
+              <div class="timer-row"><span class="timer-icon">◷</span><span id="timerText">Prochain booster dans <b>10:00</b></span><span class="timer-status" id="timerStatus">CHARGEMENT</span></div>
+              <button class="open-booster-button" id="openBooster"><span class="button-sparkle">✧</span> Ouvrir un booster <span class="button-arrow">→</span></button>
+              <div class="booster-note"><span>✦</span> 5 cartes par booster <i>·</i> Temps de recharge même hors ligne</div>
+            </div>
+          </div>
+          <div class="bottom-grid">
+            <div class="section-card collection-glance"><div class="section-heading compact"><div><p class="eyebrow">VOTRE PROGRESSION</p><h2>Collection</h2></div><button class="round-link" data-nav="collection">↗</button></div><div class="collection-progress-row"><div class="donut" id="collectionDonut"><span><b id="ownedCount">0</b><small>/ 36</small></span></div><div class="progress-copy"><b id="collectionPct">0% complété</b><span>Votre légende prend forme.</span><div class="rarity-mini"><i class="dot-common"></i><span id="uniqueCount">0 cartes uniques</span></div></div></div><div class="collection-footer"><span>COLLECTION ASTRE OUBLIÉ</span><span>01 / 06 COLLECTIONS</span></div></div>
+            <div class="section-card daily-card"><div class="section-heading compact"><div><p class="eyebrow">À L'AFFICHE</p><h2>Défis du jour</h2></div><button class="round-link" data-nav="missions">↗</button></div><div class="daily-challenge"><div class="challenge-icon">▤</div><div class="challenge-copy"><b>Premier éclat</b><span>Ouvrir 1 booster</span><div class="challenge-progress"><i id="missionBar"></i></div></div><span class="challenge-count" id="missionCount">0/1</span></div><div class="daily-card-bottom"><span>RÉCOMPENSE <b>+ 50 ✧</b></span><button id="claimMission" class="claim-small" disabled>Réclamer</button></div></div>
+          </div>
+          <div class="section-heading recent-heading"><div><p class="eyebrow">VOS DERNIÈRES DÉCOUVERTES</p><h2>Cartes récemment obtenues</h2></div><button class="text-button" data-nav="collection">Toute la collection <span>↗</span></button></div>
+          <div class="recent-cards" id="recentCards"></div>
+        </section>
+
+        <section class="view" id="view-collection">
+          <div class="page-intro"><div><p class="eyebrow"><span class="eyebrow-line"></span> LE MUSÉE DES POSSIBLES</p><h1>Votre <em>collection.</em></h1><p class="welcome-sub">Chaque héros a sa place dans votre histoire.</p></div><div class="collection-stat"><b id="collectionHeaderCount">0 <small>/ 36</small></b><span>CARTES DÉCOUVERTES</span></div></div>
+          <div class="collection-toolbar"><label class="search-box"><span>⌕</span><input type="search" id="cardSearch" placeholder="Rechercher une carte…" aria-label="Rechercher une carte"></label><div class="filter-group"><label for="rarityFilter">RARETÉ</label><select id="rarityFilter"><option value="all">Toutes</option><option value="MYTH">Mythique</option><option value="LEG">Légendaire</option><option value="EP">Épique</option><option value="R">Rare</option><option value="UC">Peu commune</option><option value="C">Commune</option></select></div><div class="filter-group"><label for="genreFilter">UNIVERS</label><select id="genreFilter"><option value="all">Tous</option><option>Shonen</option><option>Fantasy</option><option>Ninja</option><option>Science-fiction</option><option>Surnaturel</option><option>Aventure</option></select></div><button class="owned-toggle" id="ownedToggle">▧ <span>Toutes</span></button></div>
+          <div class="collection-summary"><span id="collectionSummary">0 cartes uniques découvertes</span><span><i class="dot-common"></i>ASTRE OUBLIÉ <b>·</b> 36 CARTES</span></div>
+          <div class="card-grid" id="cardGrid"></div>
+        </section>
+
+        <section class="view" id="view-missions">
+          <div class="page-intro"><div><p class="eyebrow"><span class="eyebrow-line"></span> PETITS PAS, GRANDES LÉGENDES</p><h1>Missions & <em>récompenses.</em></h1><p class="welcome-sub">Revenez chaque jour, accomplissez vos quêtes et faites grandir votre aventure.</p></div></div>
+          <div class="mission-hero"><div><span class="hero-tag"><span class="live-dot"></span> RENOUVELLEMENT QUOTIDIEN</span><h2>Un nouvel éclat<br><em>chaque jour.</em></h2><p>Vos missions se renouvellent automatiquement. La progression est conservée pendant votre partie.</p></div><div class="mission-hero-orb">✦<span>01</span></div></div>
+          <div class="section-heading"><div><p class="eyebrow">AUJOURD'HUI</p><h2>Vos missions</h2></div><span class="refresh-label">↻ Se renouvelle chaque jour</span></div>
+          <div class="mission-list" id="missionList"></div>
+          <div class="section-heading achievements-title"><div><p class="eyebrow">VOS EXPLOITS</p><h2>Succès</h2></div><span class="achievement-count" id="achievementCount">0 / 5 débloqués</span></div>
+          <div class="achievement-grid" id="achievementGrid"></div>
+        </section>
+
+        <section class="view" id="view-boutique">
+          <div class="page-intro"><div><p class="eyebrow"><span class="eyebrow-line"></span> LE COMPTOIR DES VOYAGEURS</p><h1>La <em>boutique.</em></h1><p class="welcome-sub">Tout ce qu'il faut pour poursuivre votre quête. Aucun achat nécessaire pour progresser.</p></div><div class="shop-balance"><span>VOTRE SOLDE</span><b>✧ <i id="shopCoinCount">0</i></b></div></div>
+          <div class="shop-banner"><div class="shop-banner-copy"><span class="hero-tag">✦ GRATUIT · TEMPS DE JEU</span><h2>La patience est<br><em>récompensée.</em></h2><p>Un booster toutes les 10 minutes, jusqu'à 10 en réserve. Même hors ligne, votre réserve vous attend.</p><button class="primary-button" data-nav="accueil">Voir ma réserve <span>↗</span></button></div><div class="shop-banner-pack"><div class="shop-spark">✧</div><div class="pack pack-shop"><div class="pack-top">ACU <span>✦</span></div><div class="pack-art"><div class="pack-star">✦</div><div class="pack-silhouette">✧</div></div><div class="pack-bottom">ASTRE OUBLIÉ</div></div></div></div>
+          <div class="section-heading"><div><p class="eyebrow">ÉCHANGEZ VOS ÉCLATS</p><h2>Comptoir</h2></div><span class="no-pressure">Sans achats réels · Tout se gagne en jouant</span></div>
+          <div class="shop-grid"><article class="shop-item"><div class="shop-item-art standard-art"><span>✧</span><div class="art-rings"></div></div><div class="shop-item-body"><div class="item-type">BOOSTER SPÉCIAL</div><h3>Éclats de l'Astre</h3><p>5 cartes garanties, toutes collections confondues.</p><div class="item-buy"><span>✧ <b>120</b></span><button class="buy-button" data-buy="special">Échanger <span>→</span></button></div></div></article><article class="shop-item"><div class="shop-item-art ink-art"><span>◈</span><div class="art-rings"></div></div><div class="shop-item-body"><div class="item-type">COSMÉTIQUE</div><h3>Dos de carte · Encre</h3><p>Un dos de carte élégant pour votre collection.</p><div class="item-buy"><span>✧ <b>350</b></span><button class="buy-button" data-buy="back">Acheter <span>→</span></button></div></div></article><article class="shop-item"><div class="shop-item-art coin-art"><span>✦</span><div class="art-rings"></div></div><div class="shop-item-body"><div class="item-type">RÉCOMPENSE QUOTIDIENNE</div><h3>Premier éclat</h3><p>Ouvrez un booster et gagnez des éclats bonus.</p><div class="item-buy"><span>✧ <b>50</b></span><button class="buy-button" id="shopMissionClaim">Réclamer <span>→</span></button></div></div></article></div>
+        </section>
+      </div>
+      <footer class="footer"><span>✦ ANIME CARD UNIVERSE</span><span>Un univers à collectionner, une légende à la fois.</span><span>SAUVEGARDE LOCALE AUTOMATIQUE</span></footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="packOverlay" aria-hidden="true"><div class="modal pack-modal" role="dialog" aria-modal="true" aria-labelledby="packModalTitle"><button class="modal-close" id="closePack" aria-label="Fermer">×</button><div class="pack-stage" id="packStage"><div class="stage-rays"></div><div class="stage-packet"><div class="stage-pack-brand">ACU <span>✦</span></div><div class="stage-pack-glyph">✧</div><div class="stage-pack-name">ASTRE OUBLIÉ</div></div><div class="stage-hint">TOUCHEZ POUR OUVRIR</div></div><div class="reveal-area" id="revealArea" hidden><div class="reveal-topline"><span id="revealCounter">CARTE 01 / 05</span><span>✦ NOUVELLE DÉCOUVERTE ✦</span></div><h2 id="packModalTitle">Le destin <em>vous attend.</em></h2><div class="reveal-card-slot" id="revealCardSlot"></div><button class="reveal-next" id="revealNext">Révéler la carte <span>→</span></button><button class="collect-all" id="collectAll" hidden>Récupérer toutes les cartes <span>✦</span></button></div><div class="pack-results" id="packResults" hidden><div class="results-kicker">VOTRE NOUVELLE TROUVAILLE</div><h2>Un fragment <em>d'univers.</em></h2><div class="results-grid" id="resultsGrid"></div><div class="results-footer"><span id="resultXp">+ 25 XP · + 10 ✧</span><button class="primary-button" id="nextBooster">Continuer <span>→</span></button></div></div></div></div>
+  <div class="overlay" id="cardOverlay" aria-hidden="true"><div class="modal detail-modal" role="dialog" aria-modal="true"><button class="modal-close" id="closeCard" aria-label="Fermer">×</button><div id="cardDetailContent"></div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
