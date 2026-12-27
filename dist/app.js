@@ -1,6 +1,23 @@
+import * as THREE from './vendor/three.module.js';
+
 (() => {
   const canvas = document.querySelector('#game');
-  const ctx = canvas.getContext('2d');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x101619);
+  scene.fog = new THREE.Fog(0x182326, 18, 64);
+  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 100);
+  camera.position.set(0, 4.1, 8.2);
+  camera.lookAt(0, 1.05, -7);
+  let sceneReady = false, roadGroup, runnerGroup, shadowPlane;
+  const threeObjects = new Map();
+  const lanePositions = [-3.25, 0, 3.25];
   const $ = (id) => document.getElementById(id);
   const ui = {
     title: $('title-screen'), pause: $('pause-screen'), over: $('over-screen'),
@@ -18,9 +35,12 @@
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    width = rect.width; height = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(dpr);
+    camera.aspect = width / Math.max(1, height);
+    camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize); resize();
   document.addEventListener('visibilitychange', () => {
@@ -130,165 +150,209 @@
   });
   canvas.addEventListener('pointercancel', () => { swipeStart = null; });
 
-  function roadGeometry() {
-    const horizon = height * .30;
-    const bottom = height * 1.08;
-    const roadWidthTop = Math.min(width * .105, 118);
-    const roadWidthBottom = Math.min(width * .82, 880);
-    const cx = width * .52;
-    return { horizon, bottom, roadWidthTop, roadWidthBottom, cx };
+  const roadScrollers = [];
+  const runnerZ = 4.2;
+  const worldUnitsPerGameUnit = 30;
+
+  function material(color, roughness = .72, metalness = .06) {
+    return new THREE.MeshStandardMaterial({ color, roughness, metalness });
   }
-  function roadAt(t, g) {
-    const depth = Math.max(0, Math.min(1, t));
-    const curve = depth * depth * (3 - 2 * depth);
-    return { y: g.horizon + (g.bottom - g.horizon) * curve,
-      width: g.roadWidthTop + (g.roadWidthBottom - g.roadWidthTop) * curve,
-      cx: g.cx + Math.sin(elapsed * .12) * width * .018 * curve };
+
+  function addMesh(geometry, mat, parent, castsShadow = true) {
+    const object = new THREE.Mesh(geometry, mat);
+    object.castShadow = castsShadow;
+    object.receiveShadow = true;
+    parent.add(object);
+    return object;
   }
-  function poly(points, fill) {
-    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
-    ctx.closePath(); ctx.fill();
-  }
-  function drawBackground(g) {
-    const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#182326'); sky.addColorStop(.42, '#263438'); sky.addColorStop(1, '#101619');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
-    const glow = ctx.createRadialGradient(g.cx, g.horizon, 2, g.cx, g.horizon, width * .48);
-    glow.addColorStop(0, '#d8ff5810'); glow.addColorStop(1, '#d8ff5800');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height * .8);
-    // Quiet skyline silhouettes give the vanishing point a sense of scale.
-    for (let i = 0; i < 15; i++) {
-      const side = i % 2 ? 1 : -1, index = Math.floor(i / 2);
-      const x = g.cx + side * (g.roadWidthTop * .8 + index * width * .047);
-      const blockW = width * (.022 + (i % 3) * .009);
-      const blockH = height * (.08 + ((i * 13) % 8) * .018);
-      const y = g.horizon - blockH;
-      ctx.fillStyle = i % 3 === 0 ? '#334246' : '#2c3a3e';
-      ctx.fillRect(x - blockW / 2, y, blockW, blockH);
-      ctx.fillStyle = '#d8ff5810';
-      for (let wy = y + 11; wy < g.horizon - 4; wy += 15) {
-        ctx.fillRect(x - blockW * .25, wy, 2, 3); ctx.fillRect(x + blockW * .12, wy, 2, 3);
+
+  function buildScene3D() {
+    if (sceneReady) return;
+    sceneReady = true;
+
+    scene.add(new THREE.HemisphereLight(0xc8d8d0, 0x101619, 2.0));
+    const sun = new THREE.DirectionalLight(0xd8ff78, 2.7);
+    sun.position.set(-7, 13, 9);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -12;
+    sun.shadow.camera.right = 12;
+    sun.shadow.camera.top = 17;
+    sun.shadow.camera.bottom = -12;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 42;
+    scene.add(sun);
+
+    const ground = addMesh(new THREE.PlaneGeometry(120, 120), material(0x182326, 1), scene, false);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -.34, -27);
+
+    roadGroup = new THREE.Group();
+    scene.add(roadGroup);
+    const road = addMesh(new THREE.BoxGeometry(11, .25, 78), material(0x303b3e, .92), roadGroup, false);
+    road.position.set(0, -.13, -30);
+    for (const side of [-1, 1]) {
+      const curb = addMesh(new THREE.BoxGeometry(.42, .34, 78), material(side < 0 ? 0x64706a : 0x1a2426), roadGroup);
+      curb.position.set(side * 5.55, .015, -30);
+      for (let i = 0; i < 12; i++) {
+        const marker = addMesh(new THREE.BoxGeometry(.075, .025, 1.25), material(0xd8ff58, .5), roadGroup, false);
+        marker.position.set(side * 5.18, .12, 1 - i * 5.7);
+        marker.userData.baseZ = marker.position.z;
+        marker.userData.period = 68.4;
+        roadScrollers.push(marker);
       }
     }
-    // Extruded shoulders and beveled asphalt planes create a compact 3D track.
-    const top = roadAt(0, g), base = roadAt(1, g);
-    poly([[top.cx - top.width * .62, top.y], [top.cx + top.width * .62, top.y], [base.cx + base.width * .62, base.y], [base.cx - base.width * .62, base.y]], '#141d20');
-    poly([[top.cx - top.width * .54, top.y], [top.cx - top.width * .5, top.y], [base.cx - base.width * .5, base.y], [base.cx - base.width * .54, base.y]], '#64706a');
-    poly([[top.cx + top.width * .5, top.y], [top.cx + top.width * .54, top.y], [base.cx + base.width * .54, base.y], [base.cx + base.width * .5, base.y]], '#101719');
-    poly([[top.cx - top.width * .5, top.y], [top.cx + top.width * .5, top.y], [base.cx + base.width * .5, base.y], [base.cx - base.width * .5, base.y]], '#303b3e');
-    poly([[top.cx - top.width * .49, top.y], [top.cx, top.y], [base.cx, base.y], [base.cx - base.width * .49, base.y]], '#354144');
-    poly([[top.cx, top.y], [top.cx + top.width * .49, top.y], [base.cx + base.width * .49, base.y], [base.cx, base.y]], '#293538');
-    // Fine edge rails and lane dashes scroll towards the player.
-    ctx.strokeStyle = '#d8ff5830'; ctx.lineWidth = 1;
-    for (const side of [-.5, .5]) {
-      ctx.beginPath(); ctx.moveTo(top.cx + top.width * side, top.y); ctx.lineTo(base.cx + base.width * side, base.y); ctx.stroke();
-    }
-    const phase = (sceneryOffset % .145) / .145;
     for (let i = 0; i < 12; i++) {
-      const t = (i / 12 + phase / 12) % 1;
-      const p = roadAt(t, g), dashH = 2 + t * 24, dashW = 1 + t * 2.2;
-      ctx.fillStyle = `rgba(222,232,224,${.17 + t * .24})`;
-      for (const side of [-1 / 6, 1 / 6]) {
-        ctx.fillRect(p.cx + p.width * side - dashW / 2, p.y - dashH / 2, dashW, dashH);
+      for (const laneEdge of [-1.625, 1.625]) {
+        const dash = addMesh(new THREE.BoxGeometry(.075, .018, 2.05), material(0xb7c2bd, .9), roadGroup, false);
+        dash.position.set(laneEdge, .012, 1 - i * 5.7);
+        dash.userData.baseZ = dash.position.z;
+        dash.userData.period = 68.4;
+        roadScrollers.push(dash);
       }
     }
-    // Passing shoulder markers.
-    const markerPhase = (sceneryOffset * 1.2) % .19 / .19;
-    for (let i = 0; i < 8; i++) {
-      const t = (i / 8 + markerPhase / 8) % 1, p = roadAt(t, g);
-      const size = 1 + t * 8;
-      for (const side of [-1, 1]) {
-        ctx.fillStyle = `rgba(216,255,88,${.15 + t * .5})`;
-        ctx.fillRect(p.cx + side * (p.width * .54 + size * 2), p.y - size / 2, size, size);
-      }
+
+    // Low-contrast block silhouettes make the vanishing point feel spacious.
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 ? 1 : -1;
+      const depth = Math.floor(i / 2);
+      const w = 1.4 + (i % 3) * .55;
+      const h = 2.6 + ((i * 7) % 5) * .72;
+      const building = addMesh(new THREE.BoxGeometry(w, h, 2.8 + (i % 4) * .45), material(i % 3 ? 0x263438 : 0x334246, 1), scene, false);
+      building.position.set(side * (7.8 + (depth % 3) * 1.7), h / 2 - .2, 1 - depth * 7.4);
     }
-  }
-  function laneX(which, t, g) {
-    const p = roadAt(t, g);
-    return p.cx + (which - 1) * p.width * .29;
-  }
-  function drawObject(item, g) {
-    const t = 1 - item.z;
-    if (t < 0 || t > 1.08) return;
-    const depth = Math.min(t, 1), p = roadAt(depth, g), x = laneX(item.lane, depth, g);
-    const scale = .12 + depth * 1.45, y = p.y;
-    if (item.type === 'coin') {
-      const r = 5 + scale * 8;
-      ctx.save();
-      ctx.fillStyle = '#070b0c66'; ctx.beginPath(); ctx.ellipse(x, y - r * 1.8, r * .9, r * .25, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.translate(x, y - r * 2.3); ctx.rotate(Math.sin(elapsed * 5 + item.phase) * .18);
-      ctx.fillStyle = '#9dbb32'; ctx.beginPath(); ctx.ellipse(2 * scale, 2 * scale, r, r * 1.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#d8ff58'; ctx.shadowColor = '#d8ff58'; ctx.shadowBlur = 8 * scale;
-      ctx.beginPath(); ctx.ellipse(0, 0, r * .78, r, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = '#34451a'; ctx.lineWidth = Math.max(1, scale * 1.5);
-      ctx.beginPath(); ctx.ellipse(0, 0, r * .38, r * .62, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore(); return;
+
+    runnerGroup = new THREE.Group();
+    scene.add(runnerGroup);
+    const torso = addMesh(new THREE.CapsuleGeometry(.39, .7, 5, 10), material(0xd8ff58, .55), runnerGroup);
+    torso.position.y = 1.35;
+    const head = addMesh(new THREE.SphereGeometry(.32, 18, 12), material(0xe6b99b, .82), runnerGroup);
+    head.position.y = 2.22;
+    const hair = addMesh(new THREE.SphereGeometry(.33, 18, 9, 0, Math.PI * 2, 0, Math.PI * .48), material(0x182326, .95), runnerGroup);
+    hair.position.y = 2.3;
+    for (const side of [-1, 1]) {
+      const leg = addMesh(new THREE.CapsuleGeometry(.115, .62, 4, 8), material(0xb9c9c4, .68), runnerGroup);
+      leg.position.set(side * .22, .48, 0);
+      leg.name = side < 0 ? 'leg-left' : 'leg-right';
+      const arm = addMesh(new THREE.CapsuleGeometry(.09, .52, 4, 8), material(0xd8ff58, .6), runnerGroup);
+      arm.position.set(side * .52, 1.42, 0);
+      arm.name = side < 0 ? 'arm-left' : 'arm-right';
+      const shoe = addMesh(new THREE.BoxGeometry(.35, .14, .58), material(0x101619, .62), runnerGroup);
+      shoe.position.set(side * .22, .1, .12);
     }
+    runnerGroup.position.z = runnerZ;
+
+    shadowPlane = new THREE.Mesh(
+      new THREE.CircleGeometry(.82, 24),
+      new THREE.MeshBasicMaterial({ color: 0x050809, transparent: true, opacity: .34, depthWrite: false })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.set(0, .018, runnerZ);
+    scene.add(shadowPlane);
+  }
+
+  function createCoin() {
+    const group = new THREE.Group();
+    const gold = material(0xd8ff58, .25, .48);
+    const ring = addMesh(new THREE.TorusGeometry(.34, .085, 10, 22), gold, group);
+    ring.material.emissive = new THREE.Color(0x546d0c);
+    const core = addMesh(new THREE.CylinderGeometry(.25, .25, .055, 18), material(0x9dbb32, .42, .35), group);
+    core.rotation.x = Math.PI / 2;
+    return group;
+  }
+
+  function createObstacle(item) {
+    const group = new THREE.Group();
     const barrier = item.type === 'barrier';
-    const w = (barrier ? 42 : 44) * scale, h = (barrier ? 31 : 42) * scale;
-    const d = Math.max(2, scale * (barrier ? 9 : 12)), x0 = x - w / 2, y0 = y - h;
-    const base = barrier ? '#d8ff58' : '#ff765e';
-    // Soft cast shadow grows with depth and anchors every obstacle to the road.
-    ctx.save(); ctx.globalAlpha = .14 + depth * .22; ctx.filter = `blur(${Math.max(1, scale * 4)}px)`;
-    ctx.fillStyle = '#050809'; ctx.beginPath(); ctx.ellipse(x + d, y + 2, w * .75 + d, Math.max(2, scale * 7), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    // Top and side faces give the graphic obstacles real volume without changing the palette.
-    poly([[x0, y0], [x0 + d, y0 - d * .7], [x0 + w + d, y0 - d * .7], [x0 + w, y0]], barrier ? '#f0ff9a' : '#ff9a83');
-    poly([[x0 + w, y0], [x0 + w + d, y0 - d * .7], [x0 + w + d, y + d * .1], [x0 + w, y]], barrier ? '#829d32' : '#a54638');
-    ctx.fillStyle = base; roundRect(ctx, x0, y0, w, h, 3 * scale); ctx.fill();
-    ctx.fillStyle = '#101719';
+    const bodyHeight = barrier ? .82 : 1.55;
+    const body = addMesh(
+      new THREE.BoxGeometry(barrier ? 1.65 : 1.72, bodyHeight, 1.12),
+      material(barrier ? 0xd8ff58 : 0xff765e, .62), group
+    );
+    body.position.y = bodyHeight / 2;
+    const stripeMaterial = material(0x101719, .7);
+    const stripe = addMesh(new THREE.BoxGeometry(barrier ? 1.68 : 1.3, .11, 1.14), stripeMaterial, group);
+    stripe.position.y = barrier ? .53 : 1.02;
     if (barrier) {
-      ctx.fillRect(x0, y0 + h * .48, w, Math.max(2, 3 * scale));
-      ctx.fillRect(x0, y0 + h * .71, w, Math.max(2, 3 * scale));
-    } else {
-      ctx.fillRect(x0 + w * .12, y0 + h * .27, w * .7, Math.max(2, 3 * scale));
-      ctx.fillRect(x0 + w * .12, y0 + h * .51, w * .7, Math.max(2, 3 * scale));
+      const lowerStripe = addMesh(new THREE.BoxGeometry(1.68, .1, 1.14), stripeMaterial, group);
+      lowerStripe.position.y = .23;
     }
-    ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = Math.max(1, scale);
-    ctx.beginPath(); ctx.moveTo(x0 + 2 * scale, y0 + 2 * scale); ctx.lineTo(x0 + w - 2 * scale, y0 + 2 * scale); ctx.stroke();
+    return group;
   }
-  function roundRect(c, x, y, w, h, r) {
-    c.beginPath(); c.roundRect(x, y, w, h, Math.max(1, r));
+
+  function disposeObject(object) {
+    object.traverse(child => {
+      if (!child.isMesh) return;
+      child.geometry.dispose();
+      if (Array.isArray(child.material)) child.material.forEach(value => value.dispose());
+      else child.material.dispose();
+    });
   }
-  function drawRunner(g) {
-    const baseY = height * .795 - jump * height * .155;
-    const x = laneX(laneVisual, .79, g), run = state === 'playing' ? Math.sin(elapsed * 13) : Math.sin(elapsed * 3);
-    const scale = Math.max(.74, Math.min(1.2, height / 850));
-    ctx.save(); ctx.translate(x, baseY); ctx.scale(scale, scale);
-    // Soft ground shadow floats away as the runner jumps.
-    ctx.fillStyle = `rgba(4,8,9,${.4 - jump * .2})`; ctx.beginPath();
-    ctx.ellipse(0, 4 + jump * 16, 23 - jump * 4, 7 - jump * 2, 0, 0, Math.PI * 2); ctx.fill();
-    // Legs in a clean, graphic two-tone style.
-    ctx.strokeStyle = '#b9c9c4'; ctx.lineWidth = 8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-5, -24); ctx.lineTo(-8 + run * 7, -9); ctx.lineTo(-13 + run * 13, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(5, -24); ctx.lineTo(9 - run * 7, -10); ctx.lineTo(14 - run * 13, 0); ctx.stroke();
-    ctx.strokeStyle = '#d8ff58'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-13 + run * 13, 0); ctx.lineTo(-7 + run * 13, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(14 - run * 13, 0); ctx.lineTo(20 - run * 13, 0); ctx.stroke();
-    // Jacket and arms.
-    ctx.fillStyle = '#d8ff58'; roundRect(ctx, -13, -54, 26, 34, 8); ctx.fill();
-    ctx.strokeStyle = '#d8ff58'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(-10, -47); ctx.lineTo(-18, -35 + run * 5); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(10, -47); ctx.lineTo(18, -35 - run * 5); ctx.stroke();
-    // Head, hair, and small face highlight.
-    ctx.fillStyle = '#e6b99b'; ctx.beginPath(); ctx.arc(0, -64, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#182326'; ctx.beginPath(); ctx.arc(1, -69, 11, Math.PI, Math.PI * 2); ctx.lineTo(12, -62); ctx.quadraticCurveTo(2, -66, -8, -61); ctx.fill();
-    ctx.fillStyle = '#101619'; ctx.beginPath(); ctx.arc(5, -63, 1.3, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  function drawParticles() {
-    particles = particles.filter(p => p.life > 0);
-    for (const p of particles) {
-      p.life -= .035; p.x += p.vx; p.y += p.vy; p.vy += .09;
-      ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
+
+  function syncThreeObjects() {
+    const active = new Set(objects.filter(item => !item.collected));
+    for (const [item, object] of threeObjects) {
+      if (active.has(item)) continue;
+      scene.remove(object);
+      disposeObject(object);
+      threeObjects.delete(item);
     }
-    ctx.globalAlpha = 1;
+    for (const item of active) {
+      let object = threeObjects.get(item);
+      if (!object) {
+        object = item.type === 'coin' ? createCoin() : createObstacle(item);
+        scene.add(object);
+        threeObjects.set(item, object);
+      }
+      object.position.set(lanePositions[item.lane], item.type === 'coin' ? 1.48 : 0, runnerZ + (.13 - item.z) * worldUnitsPerGameUnit);
+      if (item.type === 'coin') object.rotation.y = Math.sin(elapsed * 3 + (item.phase || 0)) * .24;
+    }
   }
-  function burst(x, y, color = '#d8ff58') {
+
+  function drawRunner() {
+    runnerGroup.position.x = lanePositions[0] + (lanePositions[2] - lanePositions[0]) * laneVisual / 2;
+    runnerGroup.position.y = jump * 1.65;
+    const run = state === 'playing' ? Math.sin(elapsed * 13) : Math.sin(elapsed * 2.5);
+    runnerGroup.getObjectByName('leg-left').rotation.x = run * .48;
+    runnerGroup.getObjectByName('leg-right').rotation.x = -run * .48;
+    runnerGroup.getObjectByName('arm-left').rotation.x = -run * .5;
+    runnerGroup.getObjectByName('arm-right').rotation.x = run * .5;
+    shadowPlane.position.x = runnerGroup.position.x;
+    shadowPlane.scale.setScalar(Math.max(.55, 1 - jump * .35));
+    shadowPlane.material.opacity = .34 - jump * .18;
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        p.mesh.material.dispose();
+        particles.splice(i, 1);
+        continue;
+      }
+      p.mesh.position.addScaledVector(p.velocity, dt);
+      p.velocity.y -= 3.5 * dt;
+      p.mesh.material.opacity = Math.min(1, p.life * 2);
+    }
+  }
+
+  function burst(which) {
+    const x = lanePositions[which];
     for (let i = 0; i < 12; i++) {
-      const angle = Math.random() * Math.PI * 2, force = 1 + Math.random() * 3;
-      particles.push({ x, y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force - 1, life: .65 + Math.random() * .35, size: 2 + Math.random() * 3, color });
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(.055 + Math.random() * .045, 6, 5),
+        new THREE.MeshBasicMaterial({ color: 0xd8ff58, transparent: true, opacity: 1 })
+      );
+      mesh.position.set(x, 1.5, runnerZ - .4);
+      scene.add(mesh);
+      particles.push({
+        mesh,
+        velocity: new THREE.Vector3((Math.random() - .5) * 4, Math.random() * 3, (Math.random() - .5) * 3),
+        life: .45 + Math.random() * .35
+      });
     }
   }
 
@@ -333,7 +397,7 @@
       if (item.type === 'coin') {
         item.collected = true;
         coins++; ui.coins.textContent = String(coins).padStart(2, '0');
-        burst(laneX(item.lane, .79, roadGeometry()), height * .73); sound(790 + (coins % 4) * 90, .07);
+        burst(item.lane); sound(790 + (coins % 4) * 90, .07);
       } else if (jump < (item.type === 'barrier' ? .36 : .50)) {
         endGame(); break;
       }
@@ -345,11 +409,18 @@
   }
 
   function render() {
-    const g = roadGeometry();
-    drawBackground(g);
-    objects.slice().sort((a, b) => b.z - a.z).forEach(item => drawObject(item, g));
-    drawRunner(g);
-    drawParticles();
+    buildScene3D();
+    syncThreeObjects();
+    drawRunner();
+    updateParticles(Math.min(.04, (performance.now() - (last || performance.now())) / 1000));
+
+    for (const marker of roadScrollers) {
+      marker.position.z = ((marker.userData.baseZ - sceneryOffset * 4.1 + 68) % marker.userData.period) - 34;
+    }
+
+    camera.position.x += (laneVisual - 1) * -.12 - camera.position.x;
+    camera.lookAt(laneVisual > 1 ? .15 : laneVisual < 1 ? -.15 : 0, 1.05, -7);
+    renderer.render(scene, camera);
   }
   function frame(now) {
     const dt = Math.min(.04, (now - (last || now)) / 1000);
