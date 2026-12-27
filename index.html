@@ -20,25 +20,14 @@
       <div class="menu">
         <h1>NIGHT<em>WATCH</em></h1>
         <button id="startBtn">JOUER <b>→</b></button>
+        <button id="dictionaryBtn" class="settings-btn" type="button">AMÉLIORATIONS <b>◆</b></button>
         <button id="settingsBtn" class="settings-btn" type="button">PARAMÈTRES <b>⚙</b></button>
-        <aside class="dictionary" aria-label="Dictionnaire des améliorations">
-          <h2>AMÉLIORATIONS</h2>
-          <div class="dictionary-grid">
-            <article><i>◆</i><div><strong>Munition lourde</strong><span>+1 dégât</span></div></article>
-            <article><i>»</i><div><strong>Tir accéléré</strong><span>-18% délai de tir</span></div></article>
-            <article><i>≋</i><div><strong>Tir en éventail</strong><span>+1 projectile</span></div></article>
-            <article><i>↤</i><div><strong>Tir arrière</strong><span>+1 balle arrière par rang</span></div></article>
-            <article><i>➜</i><div><strong>Propulseurs</strong><span>+18% vitesse</span></div></article>
-            <article><i>╱</i><div><strong>Charge perforante</strong><span>+1 cible traversée</span></div></article>
-            <article><i>+</i><div><strong>Réparation</strong><span>+40 santé</span></div></article>
-            <article><i>↻</i><div><strong>Chargeur rapide</strong><span>-18% temps de recharge</span></div></article>
-            <article><i>🔥</i><div><strong>Couronne ardente</strong><span>+1 dégât feu / seconde par rang</span></div></article>
-            <article><i>◆</i><div><strong>Épées tournantes</strong><span>+1 épée orbitale</span></div></article>
-            <article><i>↻</i><div><strong>Élan tranchant</strong><span>+18% vitesse des épées</span></div></article>
-            <article><i>❄</i><div><strong>Gel glacé</strong><span>1 dégât + ralentissement 50 %</span></div></article>
-            <article><i>✧</i><div><strong>Cercle magique</strong><span>+1 dégât magique / seconde par rang</span></div></article>
-          </div>
-        </aside>
+      </div>
+    </section>
+    <section id="dictionary" class="overlay hidden" aria-label="Dictionnaire des améliorations">
+      <div class="dictionary-panel">
+        <div class="dictionary-head"><div><span>ARCHIVE DE COMBAT</span><h2>AMÉLIORATIONS</h2></div><button id="dictionaryClose" class="dictionary-close" type="button" aria-label="Fermer">×</button></div>
+        <div class="dictionary-grid" id="dictionaryGrid"></div>
       </div>
     </section>
     <section id="settings" class="overlay hidden" aria-label="Paramètres">
