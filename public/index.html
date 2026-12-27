@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Neon Run</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" aria-label="Jeu Neon Run"></canvas>
+
+    <div class="hud">
+      <div class="brand"><span class="brand-mark"></span>NEON <b>RUN</b></div>
+      <div class="stats">
+        <div><span>DISTANCE</span><strong id="distance">0000 m</strong></div>
+        <div><span>OR</span><strong id="coins">0</strong></div>
+      </div>
+    </div>
+
+    <section id="startScreen" class="overlay">
+      <div class="panel">
+        <div class="kicker">MISSION 01</div>
+        <h1>NEON <em>RUN</em></h1>
+        <p>Traverse la zone interdite.<br>Évite les drones et prends les cristaux.</p>
+        <button id="startButton" class="primary">COMMENCER <span>→</span></button>
+        <div class="controls"><kbd>ESPACE</kbd> / <kbd>↑</kbd> SAUTER &nbsp;&nbsp; <kbd>↓</kbd> GLISSER</div>
+      </div>
+    </section>
+
+    <section id="gameOver" class="overlay hidden">
+      <div class="panel">
+        <div class="kicker danger">MISSION ÉCHOUÉE</div>
+        <h2>COURSE<br><em>TERMINÉE</em></h2>
+        <div class="result"><span>Distance</span><strong id="finalDistance">0 m</strong></div>
+        <button id="restartButton" class="primary">RECOMMENCER <span>↻</span></button>
+      </div>
+    </section>
+
+    <div class="touch-controls">
+      <button id="slideBtn" aria-label="Glisser">↓</button>
+      <button id="jumpBtn" aria-label="Sauter">↑</button>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
