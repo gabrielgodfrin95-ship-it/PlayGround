@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ligne Claire</string>
+    <string name="title_activity_main">Ligne Claire</string>
+    <string name="package_name">com.ligneclaire.runner</string>
+    <string name="custom_url_scheme">com.ligneclaire.runner</string>
+</resources>

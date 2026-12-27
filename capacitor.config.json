@@ -1,0 +1,9 @@
+{
+  "appId": "com.ligneclaire.runner",
+  "appName": "Ligne Claire",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#101619"
+  }
+}
