@@ -2,11 +2,12 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W,H,groundY,last=0,running=false,paused=false,score=0,wave=1,health=100,xp=0,xpNeed=100,level=1;
 let spawnTimer=0,shotTimer=0,reloadTimer=0,ammo=4,screenShake=0,waveTimer=30,greenSpawnedForWave=0;let enemies=[],bullets=[],particles=[],damageTexts=[];
 const player={x:0,y:0,r:15,tx:0,ty:0};
-const upgrades={damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,swordSpeed:0,ice:0,magic:0};
+const upgrades={damage:1,fireRate:.22,multishot:1,backShot:0,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,swordSpeed:0,ice:0,magic:0};
 const catalog=[
  {id:'damage',icon:'◆',tag:'PUISSANCE',name:'Munition lourde',desc:'Augmente les dégâts des projectiles.',gain:'+1 dégât'},
  {id:'fireRate',icon:'»',tag:'CADENCE',name:'Tir accéléré',desc:'Réduit le délai entre chaque tir.',gain:'-18% délai de tir'},
  {id:'multishot',icon:'≋',tag:'MULTI-TIR',name:'Tir en éventail',desc:'Ajoute un projectile à chaque salve.',gain:'+1 projectile'},
+ {id:'backShot',icon:'↤',tag:'TIR ARRIÈRE',name:'Tir arrière',desc:'Ajoute une balle vers l’arrière à chaque tir. Chaque rang élargit l’éventail arrière.',gain:'+1 balle arrière'},
  {id:'speed',icon:'➜',tag:'AGILITÉ',name:'Propulseurs',desc:'Augmente la vitesse de déplacement.',gain:'+18% vitesse'},
  {id:'pierce',icon:'╱',tag:'PERCEMENT',name:'Charge perforante',desc:'Les tirs traversent une cible supplémentaire.',gain:'+1 cible traversée'},
  {id:'heal',icon:'+',tag:'SYSTÈME',name:'Réparation',desc:'Restaure immédiatement 40 points de santé.',gain:'+40 santé'},
@@ -19,7 +20,7 @@ const catalog=[
 ];
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.74;if(player.x===0){player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y}}addEventListener('resize',resize);resize();
 const levels={};catalog.forEach(u=>levels[u.id]=0);
-function start(){running=true;paused=false;score=0;wave=1;waveTimer=30;health=100;xp=0;xpNeed=100;level=1;spawnTimer=2.2;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,swordSpeed:0,ice:0,magic:0});catalog.forEach(u=>levels[u.id]=0);greenSpawnedForWave=0;
+function start(){running=true;paused=false;score=0;wave=1;waveTimer=30;health=100;xp=0;xpNeed=100;level=1;spawnTimer=2.2;shotTimer=.15;reloadTimer=0;ammo=4;enemies=[];bullets=[];particles=[];Object.assign(upgrades,{damage:1,fireRate:.22,multishot:1,backShot:0,speed:1,pierce:0,heal:0,reload:1.8,fire:0,swords:0,swordSpeed:0,ice:0,magic:0});catalog.forEach(u=>levels[u.id]=0);greenSpawnedForWave=0;
   for(let i=0;i<1;i++)spawnEnemy();
   spawnEnemy('green');
   player.x=W*.5;player.y=groundY;player.tx=player.x;player.ty=player.y;document.getElementById('start').classList.add('hidden');document.getElementById('over').classList.add('hidden');document.getElementById('levelup').classList.add('hidden');last=performance.now()}
@@ -92,7 +93,7 @@ function spawnEnemy(typeOverride){
   if(type==='green')greenSpawnedForWave=1;
 }
 function showLevelUp(){paused=true;level++;document.getElementById('level').textContent=level;const panel=document.getElementById('levelup');const cards=document.getElementById('cards');cards.innerHTML='';let pool=[...catalog].sort(()=>Math.random()-.5).slice(0,3);for(const u of pool){const card=document.createElement('div');card.className='upgrade-card';card.innerHTML=`<div class="icon">${u.icon}</div><div class="tag">${u.tag}</div><h3>${u.name}</h3><strong>${u.gain.replace('{n}',levels[u.id]+1)}</strong><button class="info-btn" type="button" aria-label="Afficher la description">i</button><div class="upgrade-desc" role="tooltip">${u.desc}</div>`;const info=card.querySelector('.info-btn');info.onclick=e=>{e.stopPropagation();card.classList.toggle('show-desc')};card.onclick=()=>choose(u);cards.appendChild(card)}panel.classList.remove('hidden')}
-function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);if(u.id==='reload')upgrades.reload=Math.max(.5,upgrades.reload*.82);if(u.id==='fire')upgrades.fire++;if(u.id==='swords')upgrades.swords++;if(u.id==='swordSpeed')upgrades.swordSpeed++;if(u.id==='ice')upgrades.ice++;if(u.id==='magic')upgrades.magic++;document.getElementById('levelup').classList.add('hidden');paused=false}
+function choose(u){levels[u.id]++;if(u.id==='damage')upgrades.damage*=1.28;if(u.id==='fireRate')upgrades.fireRate=Math.max(.08,upgrades.fireRate*.82);if(u.id==='multishot')upgrades.multishot=Math.min(5,upgrades.multishot+1);if(u.id==='backShot')upgrades.backShot++;if(u.id==='speed')upgrades.speed=Math.min(2,upgrades.speed+.18);if(u.id==='pierce')upgrades.pierce++;if(u.id==='heal')health=Math.min(100,health+40);if(u.id==='reload')upgrades.reload=Math.max(.5,upgrades.reload*.82);if(u.id==='fire')upgrades.fire++;if(u.id==='swords')upgrades.swords++;if(u.id==='swordSpeed')upgrades.swordSpeed++;if(u.id==='ice')upgrades.ice++;if(u.id==='magic')upgrades.magic++;document.getElementById('levelup').classList.add('hidden');paused=false}
 function addXp(amount){xp+=amount;if(xp>=xpNeed){xp-=xpNeed;xpNeed=Math.floor(xpNeed*1.28);showLevelUp()}}
 function awardEnemyXp(e){if(e.xpAwarded)return;e.xpAwarded=true;const baseXp=Math.round(e.size*2);addXp(e.type==='green'?baseXp*5:baseXp)}
 function updateMagic(dt){if(upgrades.magic<=0)return;for(const e of enemies){if(e.hp<=0)continue;e.magicTimer=(e.magicTimer||0)-dt;if(e.magicTimer<=0&&Math.hypot(e.x-player.x,e.y-player.y)<72+e.r){e.hp-=upgrades.magic;e.magicTimer=1;e.hit=.12;burst(e.x,e.y,5,'#c89aff');if(e.hp<=0){score+=e.type==='heavy'?180:e.type==='fast'?120:100;awardEnemyXp(e);burst(e.x,e.y,14,'#c89aff')}}}}
@@ -112,6 +113,10 @@ function update(dt){if(paused)return;dt=Math.min(dt,.033);moveFromJoystick();upd
   const angle=target?Math.atan2(target.y-player.y,target.x-player.x):Math.atan2(player.ty-player.y,player.tx-player.x);
   for(let i=0;i<upgrades.multishot;i++){
    const spread=(i-(upgrades.multishot-1)/2)*.12,a=angle+spread;
+   bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce});
+  }
+  for(let i=0;i<upgrades.backShot;i++){
+   const spread=(i-(upgrades.backShot-1)/2)*.12,a=angle+Math.PI+spread;
    bullets.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:4,life:1.4,pierce:upgrades.pierce});
   }
    ammo--;shotTimer=upgrades.fireRate;if(ammo===0)reloadTimer=upgrades.reload
