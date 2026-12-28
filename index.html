@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Shadow Ronin</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app">
+    <canvas id="game" aria-label="Arène de combat Shadow Ronin"></canvas>
+
+    <section id="hud" class="hud hidden">
+      <div class="fighter-hud player-hud">
+        <div class="portrait player-portrait"><span>影</span></div>
+        <div class="bars">
+          <div class="name-row"><b>KAGE</b><small>侍</small></div>
+          <div class="bar life"><i id="playerLife"></i></div>
+          <div class="bar posture"><i id="playerPosture"></i></div>
+        </div>
+      </div>
+      <div class="fighter-hud enemy-hud">
+        <div class="bars">
+          <div class="name-row"><small>亡者</small><b id="enemyName">ONO</b></div>
+          <div class="bar life enemy-life"><i id="enemyLife"></i></div>
+          <div class="bar posture enemy-posture"><i id="enemyPosture"></i></div>
+        </div>
+        <div class="portrait enemy-portrait"><span id="enemyGlyph">鬼</span></div>
+      </div>
+      <div id="combo" class="combo"></div>
+    </section>
+
+    <section id="menu" class="screen active">
+      <div class="ink-wash"></div>
+      <div class="moon"></div>
+      <div class="menu-silhouette"></div>
+      <div class="menu-content">
+        <p class="eyebrow">黒い剣の伝説</p>
+        <h1><span>SHADOW</span><strong>RONIN</strong></h1>
+        <p class="subtitle">L'HÉRITAGE DE L'OMBRE</p>
+        <button id="playBtn" class="primary"><span>JOUER</span><small>殴る</small></button>
+        <button id="continueBtn" class="secondary">CONTINUER</button>
+        <button id="settingsBtn" class="icon-btn" aria-label="Paramètres">⚙</button>
+      </div>
+    </section>
+
+    <section id="pauseMenu" class="overlay hidden">
+      <div class="panel">
+        <p class="eyebrow">PAUSE</p>
+        <h2>LES DIEUX ATTENDENT</h2>
+        <button id="resumeBtn" class="primary small">REPRENDRE</button>
+        <button id="restartBtn" class="secondary">RECOMMENCER</button>
+        <button id="quitBtn" class="secondary">MENU PRINCIPAL</button>
+      </div>
+    </section>
+
+    <section id="result" class="overlay hidden">
+      <div class="panel">
+        <p id="resultKicker" class="eyebrow">VICTOIRE</p>
+        <h2 id="resultTitle">ENNEMI TERRASSÉ</h2>
+        <div id="reward" class="reward">+ 120 XP · + 1 MONNAIE</div>
+        <button id="againBtn" class="primary small">CONTINUER</button>
+        <button id="menuBtn" class="secondary">MENU PRINCIPAL</button>
+      </div>
+    </section>
+
+    <button id="pauseBtn" class="pause hidden" aria-label="Pause">Ⅱ</button>
+
+    <section id="controls" class="controls hidden">
+      <div id="joystick" class="joystick"><div id="stick" class="stick"></div></div>
+      <div class="action-cluster">
+        <button id="specialBtn" class="action special"><b>特殊</b><small>SPÉCIAL</small></button>
+        <button id="dodgeBtn" class="action dodge"><b>↯</b><small>ESQUIVE</small></button>
+        <button id="blockBtn" class="action block"><b>盾</b><small>BLOCAGE</small></button>
+        <button id="attackBtn" class="action attack"><b>刃</b><small>ATTAQUE</small></button>
+      </div>
+    </section>
+
+    <div id="hint" class="hint hidden">APPUIE SUR BLOCAGE AU DERNIER INSTANT</div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
